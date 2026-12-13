@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VIDA in 3D</title>
+<meta name="claude:search" content="Two interactive 3D views in one page, switched with tabs: first the VIDA Box product itself, which you can turn, open and use to approve or deny remote commands; then a cutaway supermarket showing how central refrigeration works and where the box sits, with a guided story and an attack replay. English or German.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:#0b0d0f;color:#fff;font:16px/1.4 Inter,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #e8251a;outline-offset:2px}
+header{display:flex;align-items:center;gap:12px;padding:8px 12px;flex-wrap:wrap}
+h1{font:700 22px/1 "Inter Tight",sans-serif;margin:0 4px 0 4px;flex:none}
+h1 b{color:#e8251a}
+.tabs{display:flex;gap:4px;background:#22272c;border-radius:12px;padding:4px;flex:1 1 280px;max-width:460px}
+.tabs button{flex:1;border:0;border-radius:9px;min-height:40px;background:none;font-weight:600;font-size:15px;color:#c9d0d6;padding:0 10px}
+.tabs button[aria-selected=true]{background:#e8251a;color:#fff}
+.lang{display:flex;border:1px solid #4b545c;border-radius:22px;overflow:hidden;flex:none;margin-left:auto}
+.lang button{background:none;border:0;min-width:44px;min-height:36px;font-weight:600;font-size:14px}
+.lang button[aria-pressed=true]{background:#e8251a}
+main{flex:1;position:relative}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#d5dbe0}
+iframe[hidden]{display:none}
+@media(max-width:520px){h1{font-size:19px}.tabs{order:3;flex-basis:100%;max-width:none}.tabs button{font-size:14px}}
+</style>
+</head>
+<body>
+<header>
+ <h1><b>VIDA</b></h1>
+ <div class="tabs" role="tablist" aria-label="View">
+  <button role="tab" id="tab-box" aria-selected="true" aria-controls="f-box"></button>
+  <button role="tab" id="tab-store" aria-selected="false" aria-controls="f-store"></button>
+ </div>
+ <div class="lang" role="group" aria-label="Language"><button id="en" aria-pressed="true">EN</button><button id="de" aria-pressed="false">DE</button></div>
+</header>
+<main>
+ <iframe id="f-box" title="VIDA Box in 3D" src="box.html" role="tabpanel"></iframe>
+ <iframe id="f-store" title="Supermarket in 3D" role="tabpanel" hidden></iframe>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const TXT={en:["In the supermarket","The VIDA Box"],de:["Im Supermarkt","Die VIDA Box"]};
+let lang='en',tab='box';
+try{const s=localStorage.getItem('vida3d-lang');if(s==='de'||s==='en')lang=s}catch(e){}
+const frames={store:$('f-store'),box:$('f-box')};
+function send(){Object.values(frames).forEach(f=>{try{f.contentWindow&&f.contentWindow.postMessage({vidaLang:lang},'*')}catch(e){}})}
+function setLang(l){lang=l;try{localStorage.setItem('vida3d-lang',l)}catch(e){}document.documentElement.lang=l;
+ $('tab-store').textContent=TXT[l][0];$('tab-box').textContent=TXT[l][1];
+ $('en').setAttribute('aria-pressed',l==='en');$('de').setAttribute('aria-pressed',l==='de');send()}
+function show(t){tab=t;
+ if(!frames[t].getAttribute('src'))frames[t].src=t+'.html';
+ for(const k in frames){frames[k].hidden=k!==t;$('tab-'+k).setAttribute('aria-selected',k===t)}
+ if(location.hash!=='#'+t)history.replaceState(null,'','#'+t)}
+$('tab-store').onclick=()=>show('store');$('tab-box').onclick=()=>show('box');
+document.querySelector('.tabs').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const n=tab==='store'?'box':'store';show(n);$('tab-'+n).focus()}});
+$('en').onclick=()=>setLang('en');$('de').onclick=()=>setLang('de');
+Object.values(frames).forEach(f=>f.addEventListener('load',send));
+window.addEventListener('message',e=>{const m=e.data||{};if(m.vidaTab==='box'||m.vidaTab==='store')show(m.vidaTab)});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h==='box'||h==='store')show(h)});
+setLang(lang);
+const h=location.hash.slice(1);show(h==='store'?'store':'box');
+}
+</script>
+</body>
+</html>

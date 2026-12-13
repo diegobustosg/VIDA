@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VIDA in 3D</title>
+<meta name="claude:search" content="An interactive 3D cutaway of a supermarket and its central refrigeration: sales floor cases, freezers, cold rooms, compressor rack, gas cooler, control cabinet and router. Numbered pins explain where the VIDA safety box sits and how it works, and a replay shows the autumn 2026 defrost attack with and without VIDA. English or German, with sources.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#14171a);--panel:light-dark(#ffffff,#1f2428);--ink:light-dark(#0b0d0f,#f2f4f6);--mute:light-dark(#4b545c,#a9b2ba);--line:light-dark(#c3cad0,#343b42);--red:#e8251a;--chip:light-dark(#eef1f3,#2a3036)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#0b0d0f;color:#fff}
+header h1{font:700 22px/1.05 "Inter Tight",sans-serif;margin:0;flex:none}
+header h1 b{color:var(--red)}
+header p{margin:0;font-size:13px;color:#b9c1c8;flex:1}
+.lang{display:flex;border:1px solid #4b545c;border-radius:22px;overflow:hidden;flex:none;margin-left:auto}
+.lang button{background:none;border:0;color:#fff;min-width:44px;min-height:36px;font-weight:600;font-size:14px}
+.lang button[aria-pressed=true]{background:var(--red)}
+#wrap{flex:1;display:flex;flex-direction:column;min-height:0}
+#stage{position:relative;flex:1 1 58%;overflow:hidden;background:radial-gradient(ellipse at 50% 25%,light-dark(#f1f4f6,#2a3036),var(--bg) 80%)}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.pin{position:absolute;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:2px solid #fff;background:var(--red);color:#fff;font:700 13px/26px Inter,sans-serif;text-align:center;padding:0;box-shadow:0 2px 8px #0006}
+.pin::after{content:"";position:absolute;inset:-7px}
+.pin.on{background:#0b0d0f;box-shadow:0 0 0 4px var(--red),0 2px 8px #0006}
+.hide{display:none!important}
+.temp{position:absolute;left:0;top:0;transform-origin:0 0;padding:3px 8px;border-radius:8px;font:700 14px/1.3 Inter,sans-serif;color:#fff;background:#1d5fbf;pointer-events:none;white-space:nowrap;box-shadow:0 2px 6px #0005}
+.temp.hot{background:var(--red)}
+.lab{position:absolute;left:0;top:0;transform:translate(-50%,-100%);padding:5px 11px;border-radius:20px;background:#0b0d0f;color:#fff;font:600 14px/1.2 Inter,sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px #0005;transition:opacity .3s}
+.lab::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:#0b0d0f}
+.lab.v{background:var(--red)}.lab.v::after{border-top-color:var(--red)}
+.lab.dim{opacity:0}
+.tabs{display:flex;gap:6px;padding:10px 12px 2px}
+.tabs button{flex:1;border:0;border-radius:10px;min-height:40px;background:var(--chip);font-weight:600;font-size:14px}
+.tabs button[aria-pressed=true]{background:#0b0d0f;color:#fff}
+.dots{display:flex;gap:6px;margin:10px 0 4px}
+.dots button{width:34px;height:8px;border:0;border-radius:4px;background:var(--line);padding:0;position:relative}
+.dots button::after{content:"";position:absolute;inset:-12px 0}
+.dots button.on{background:var(--red)}
+#card .big{font-size:17px}
+#hint{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--mute);pointer-events:none}
+#toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#0b0d0f;color:#fff;font-weight:600;padding:8px 14px;border-radius:8px;font-size:14px;max-width:92%;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.show{opacity:1}#toast.red{background:var(--red)}
+#err{position:absolute;inset:0;display:none;place-items:center;padding:24px;text-align:center;color:var(--mute)}
+#panel{flex:0 0 auto;background:var(--panel);border-top:1px solid var(--line);display:flex;flex-direction:column;max-height:44%}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:6px;border:0;background:var(--chip);border-radius:22px;padding:0 14px 0 6px;min-height:40px;font-size:14px;font-weight:500}
+.chip i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--red);color:#fff;font-weight:700;font-size:13px;line-height:26px;text-align:center}
+.chip[aria-pressed=true]{background:#0b0d0f;color:#fff}
+#card{padding:2px 16px 16px;overflow-y:auto}
+#card h2{font:700 clamp(22px,5vw,30px)/1.08 "Inter Tight",sans-serif;margin:4px 0 6px}
+#card p{margin:0 0 10px;max-width:62ch}
+.kick{font-size:13px;font-weight:600;color:var(--red);margin:6px 0 0}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px}
+.acts button{min-height:44px;border-radius:10px;padding:0 14px;font-weight:600;border:1px solid var(--line);background:var(--chip)}
+.acts .go{background:var(--red);border-color:var(--red);color:#fff}
+.acts .dk{background:#0b0d0f;border-color:#0b0d0f;color:#fff}
+.src{font-size:13px;color:var(--mute);margin-top:6px}
+.src a{color:inherit}
+.src summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:32px;display:flex;align-items:center}
+.src ol{margin:4px 0 0;padding-left:20px}
+.src li{margin:3px 0}
+sup{font-size:11px;color:var(--mute)}
+@media(min-width:900px){
+ #wrap{flex-direction:row}
+ #panel{flex:0 0 400px;max-height:none;border-top:0;border-left:1px solid var(--line)}
+ .chips{flex-wrap:wrap;overflow:visible}
+ #card{padding:4px 20px 20px}
+}
+@media(max-width:600px){header p,#hint{display:none}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+body.embed header{display:none}
+body.shot header,body.shot #panel,body.shot #hint,body.shot #pins,body.shot #temps{display:none}
+</style>
+</head>
+<body>
+<header>
+ <h1><b>VIDA</b> in 3D</h1>
+ <p id="sub">How a supermarket keeps food cold, and how VIDA protects it.</p>
+ <div class="lang" role="group" aria-label="Language"><button id="en" aria-pressed="true">EN</button><button id="de" aria-pressed="false">DE</button></div>
+</header>
+<div id="wrap">
+ <div id="stage">
+  <canvas id="c" aria-label="3D cutaway of a supermarket with its refrigeration system"></canvas>
+  <div id="labs"></div><div id="temps"></div>
+  <div id="pins"></div>
+  <div id="toast"></div>
+  <div id="hint">Drag to turn · pinch to zoom</div>
+  <div id="err">The 3D view could not start on this device.</div>
+ </div>
+ <section id="panel">
+  <div class="tabs hide" role="group" aria-label="View"><button id="tStory" aria-pressed="true">Story</button><button id="tDet" aria-pressed="false">All details</button></div>
+  <div class="chips" id="chips"></div>
+  <div id="card"></div>
+ </section>
+</div>
+<script src="three.min.js"></script>
+<script src="OrbitControls.js"></script>
+<script src="RoomEnvironment.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const Q=new URLSearchParams(location.search),SHOT=Q.get('shot');
+if(SHOT)document.body.classList.add('shot');
+const EMB=window.parent!==window;if(EMB)document.body.classList.add('embed');
+const toParent=m=>{try{window.parent.postMessage(m,'*')}catch(e){}};
+const SRC=[
+ ["2026 European cold chain hacks (Wikipedia)","https://en.wikipedia.org/wiki/2026_European_cold_chain_hacks"],
+ ["Ironhackers: technical analysis of the AK-SM 800A attack (CVE-2025-41450)","https://ironhackers.es/en/danfoss-ak-sm-800a-cve-2025-41450/"],
+ ["Claroty Team82: vulnerabilities in Danfoss refrigeration controllers","https://claroty.com/team82/research/freeze-the-controller-defrost-the-food-uncovering-vulnerabilities-in-danfoss-refrigeration-controllers"],
+ ["Danfoss: AK-System Manager quick setup guide","https://assets.danfoss.com/documents/latest/34220/AN174086419658en-000201.pdf"],
+ ["BSI-CS 154 (13 Oct 2026), summary on datenschutzticker.de","https://www.datenschutzticker.de/2026/11/cyberangriff-auf-kuehlanlagen-bsi-warnt-vor-offenen-ot-systemen/"],
+ ["Umweltbundesamt: supermarket refrigeration","https://www.umweltbundesamt.de/en/topics/climate-energy/fluorinated-greenhouse-gases-fully-halogenated-cfcs/application-domains-emission-reduction/supermarket-refrigeration"],
+ ["Umweltbundesamt: infographic supermarket cooling","https://www.umweltbundesamt.de/themen/klima-energie/fluorierte-treibhausgase-fckw/natuerliche-kaeltemittel-in-stationaeren-anlagen/aus-der-praxis/infografiken/infografik-supermarkt"],
+ ["IEA Annex 26 / ORNL: advanced supermarket refrigeration systems","https://info.ornl.gov/sites/publications/Files/Pub57707.pdf"],
+ ["CCB Belgium: warning on refrigeration remote controllers","https://ccb.belgium.be/advisories/warning-security-incidents-france-targeting-remote-controllers-refrigeration"]
+];
+const T={
+ en:{sub:"A real supermarket refrigeration setup, and where VIDA fits in.",hint:"Drag to turn · pinch to zoom",ov:"Overview",atk:"Replay the Oct 2026 attack",src:"Sources",
+  ovT:"How a supermarket keeps food cold",
+  ovX:"Most German supermarkets run a central refrigeration system: one compressor rack in a machine room feeds all display cases, freezers and cold rooms through long pipes, and a gas cooler or condenser outside throws the heat away. A system manager in the control cabinet sets every temperature, and the service company reaches it remotely. That remote path is what attackers used in October 2026.",
+  aT:"Replay: the October 2026 defrost attack",
+  aX:"On 11 October 2026 attackers logged into internet-facing system managers and switched freezers to defrost overnight. Alarms stayed silent, and cases reached about +50 °C after six hours. Hundreds of stores threw food away.",
+  wo:"Without VIDA",wi:"With VIDA",
+  woT:"Without VIDA: the freezers defrost",woX:"The command comes in from the internet, through the router's port forwarding, to the system manager. It sends 'defrost' to every case controller over the field bus. Nothing stops it, and nobody is in the store at night.",
+  wiT:"With VIDA: no way in",wiX:"The router no longer reaches the controller, so the attack has nowhere to go. Even a command with a valid login would have to pass VIDA's firewall, and 'defrost all freezers at night' breaks the rules. The freezers stay at −20 °C and the service company gets an alarm over LoRaWAN.",
+  tWo:"Defrost sent to all freezers",tWi:"Blocked: no path to the controller",fail:"The 3D view could not start on this device."},
+ de:{sub:"Eine echte Supermarkt-Kühlanlage, und wo VIDA hineinpasst.",hint:"Ziehen zum Drehen · zwei Finger zum Zoomen",ov:"Übersicht",atk:"Angriff vom Okt. 2026 abspielen",src:"Quellen",
+  ovT:"So hält ein Supermarkt Ware kalt",
+  ovX:"Die meisten deutschen Supermärkte haben eine zentrale Kälteanlage: Ein Verbund im Maschinenraum versorgt über lange Leitungen alle Kühlmöbel, Tiefkühler und Kühlräume, ein Gaskühler oder Verflüssiger draußen gibt die Wärme ab. Ein Systemmanager im Schaltschrank regelt jede Temperatur, der Kältedienst erreicht ihn aus der Ferne. Genau diesen Fernweg nutzten Angreifer im Oktober 2026.",
+  aT:"Nachgestellt: der Abtau-Angriff vom Oktober 2026",
+  aX:"Am 11. Oktober 2026 meldeten sich Angreifer an Systemmanagern an, die aus dem Internet erreichbar waren, und schalteten Tiefkühler nachts auf Abtauen. Alarme blieben stumm, nach sechs Stunden hatten Möbel etwa +50 °C. Hunderte Märkte mussten Ware wegwerfen.",
+  wo:"Ohne VIDA",wi:"Mit VIDA",
+  woT:"Ohne VIDA: die Tiefkühler tauen ab",woX:"Der Befehl kommt aus dem Internet über die Portweiterleitung des Routers zum Systemmanager. Der schickt 'Abtauen' über den Feldbus an jeden Möbelregler. Nichts hält ihn auf, und nachts ist niemand im Markt.",
+  wiT:"Mit VIDA: kein Weg hinein",wiX:"Der Router erreicht die Steuerung nicht mehr, der Angriff läuft ins Leere. Selbst ein Befehl mit gültigem Login müsste durch VIDAs Firewall, und 'alle Tiefkühler nachts abtauen' verstößt gegen die Regeln. Die Tiefkühler bleiben bei −20 °C, der Kältedienst bekommt per LoRaWAN einen Alarm.",
+  tWo:"Abtauen an alle Tiefkühler gesendet",tWi:"Blockiert: kein Weg zur Steuerung",fail:"Die 3D-Ansicht startet auf diesem Gerät nicht."}
+};
+// hotspots: p = pin position, v = camera view [look, offset]
+const H=[
+ {id:"cases",p:[-3,2.45,-1.4],v:[[-3,1,-1.2],[2,3.2,7]],
+  en:["Chilled cases","Chilled display cases","Open multideck cases for dairy, meat and fresh food run at about 0 to +4 °C. Each one has its own small case controller that opens and closes the refrigerant valve and runs defrost. They hang on the central system, not on their own compressor.",[6,7]],
+  de:["Kühlregale","Kühlregale (Normalkühlung)","Offene Kühlregale für Molkerei, Fleisch und Frische laufen bei etwa 0 bis +4 °C. Jedes hat einen kleinen Möbelregler, der das Kältemittelventil steuert und das Abtauen startet. Sie hängen an der zentralen Anlage, nicht an einem eigenen Verdichter.",[6,7]]},
+ {id:"frz",p:[-1.6,1.15,1.8],v:[[-2.5,0.6,2],[3,3.5,6]],
+  en:["Freezers","Freezers: the attack target","Chest freezers and glass-door freezer cabinets hold frozen food at −18 °C or colder. In the October 2026 attack exactly these were switched to defrost at night.",[1,8]],
+  de:["Tiefkühler","Tiefkühler: das Angriffsziel","Tiefkühltruhen und Tiefkühlschränke mit Glastüren halten Ware bei −18 °C oder kälter. Beim Angriff im Oktober 2026 wurden genau sie nachts auf Abtauen geschaltet.",[1,8]]},
+ {id:"cold",p:[-5,2.6,-3.6],v:[[-5,1,-3.6],[3,4.5,6]],
+  en:["Cold rooms","Walk-in cold rooms","Behind the sales floor: a cold room at about 0 to +4 °C for fresh goods and a freezer room below −18 °C. An air cooler with fans on the wall cools each room, fed by the same central system.",[7]],
+  de:["Kühlräume","Begehbare Kühlräume","Hinter der Verkaufsfläche: ein Kühlraum bei etwa 0 bis +4 °C für Frischware und ein Tiefkühlraum unter −18 °C. Je ein Luftkühler mit Ventilatoren kühlt den Raum, versorgt von derselben zentralen Anlage.",[7]]},
+ {id:"rack",p:[6.85,1.9,-2.95],v:[[6.85,0.8,-2.95],[-1.5,3,5.5]],
+  en:["Compressor rack","Compressor rack (Verbundanlage)","Several compressors on one frame in the machine room supply every case and cold room through pipes, often hundreds of metres of them. New German stores mostly use CO₂ (R744) or propane instead of HFCs. Small stores need about 30 to 60 kW of cooling, large ones over 400 kW.",[6,8]],
+  de:["Verbundanlage","Verbundanlage im Maschinenraum","Mehrere Verdichter auf einem Gestell versorgen über Rohrleitungen, oft Hunderte Meter lang, alle Möbel und Kühlräume. Neue Märkte in Deutschland setzen meist auf CO₂ (R744) oder Propan statt HFKW. Kleine Märkte brauchen etwa 30 bis 60 kW Kälteleistung, große über 400 kW.",[6,8]]},
+ {id:"gc",p:[5.5,4.4,-6.6],v:[[5.5,3,-6],[-2,3.5,6.5]],
+  en:["Gas cooler","Gas cooler outside","The heat taken out of the food leaves here, usually on the roof or behind the store. In CO₂ systems it is called a gas cooler; newer stores reuse part of the heat to warm the sales floor and water.",[6,8]],
+  de:["Gaskühler","Gaskühler draußen","Hier geht die Wärme raus, meist auf dem Dach oder hinter dem Markt. Bei CO₂-Anlagen heißt er Gaskühler; neue Märkte nutzen einen Teil der Wärme für Heizung und Warmwasser.",[6,8]]},
+ {id:"sm",p:[4.45,1.55,-4.75],v:[[4.6,1.25,-4.7],[0.05,0.3,2.3]],
+  en:["System manager","System manager in the control cabinet","The brain of the store's refrigeration, for example a Danfoss AK-SM 800, Copeland or Dixell XWEB. It talks to up to about 120 case and pack controllers over a Modbus or LON field bus (the orange line) and sets every temperature and defrost.",[4,3]],
+  de:["Systemmanager","Systemmanager im Schaltschrank","Das Gehirn der Marktkühlung, zum Beispiel Danfoss AK-SM 800, Copeland oder Dixell XWEB. Er spricht über einen Modbus- oder LON-Feldbus (orange Linie) mit bis zu etwa 120 Möbel- und Verbundreglern und setzt jede Temperatur und jedes Abtauen.",[4,3]]},
+ {id:"router",p:[6.4,2.05,-4.9],v:[[5.8,1.6,-4.8],[0.6,0.8,3.6]],
+  en:["Router","Router and remote access: the open door","Service companies reach the system manager over the internet. Danfoss' own guide describes port forwarding on the store router for this. Researchers found about 4,800 such panels on the internet, 2,850 of them in France. The BSI now advises: no direct internet access, remote access only by VPN with MFA.",[4,2,5]],
+  de:["Router","Router und Fernzugang: die offene Tür","Kältedienste erreichen den Systemmanager über das Internet. Die Danfoss-Anleitung beschreibt dafür eine Portweiterleitung am Router des Markts. Forscher fanden rund 4.800 solcher Oberflächen im Internet, 2.850 davon in Frankreich. Das BSI rät jetzt: kein direkter Internetzugang, Fernzugriff nur per VPN mit MFA.",[4,2,5]]},
+ {id:"vida",p:[4.9,1.38,-4.75],v:[[4.75,1.3,-4.75],[0.05,0.15,1.5]],
+  en:["VIDA box","The VIDA box","Mounted in the cabinet next to the system manager. It cuts the controller off from the internet and the store network, checks every command against refrigeration rules, and needs a button press in the store for critical changes. A local AI watches for unusual behaviour, fully offline.",[]],
+  de:["VIDA-Box","Die VIDA-Box","Im Schaltschrank neben dem Systemmanager montiert. Sie trennt die Steuerung vom Internet und vom Marktnetz, prüft jeden Befehl gegen Kälteregeln und braucht für kritische Änderungen einen Tastendruck im Markt. Eine lokale KI erkennt ungewöhnliches Verhalten, komplett offline.",[]]},
+ {id:"modem",p:[4.3,0.72,-4.75],v:[[4.5,0.9,-4.7],[0.05,0.4,2.2]],
+  en:["Back-door check","Back-door check","Old cabinets often hide a forgotten modem or mobile router from an earlier installer. Danfoss even names a 3G router as an option where there is no internet. VIDA's back-door check finds and removes these at installation.",[4]],
+  de:["Hintertür-Check","Hintertür-Check","In alten Schaltschränken steckt oft ein vergessenes Modem oder Mobilfunk-Router eines früheren Installateurs. Danfoss nennt sogar einen 3G-Router als Option, wo kein Internet ist. VIDAs Hintertür-Check findet und entfernt so etwas bei der Installation.",[4]]},
+ {id:"sens",p:[-3.2,1.05,1.8],v:[[-3.2,0.7,1.8],[1.5,2.4,3.6]],
+  en:["Own sensors","VIDA's own probes","Independent probes in freezers and cold rooms measure the real temperature. If the system manager reports −20 °C but the probe reads −5 °C, VIDA raises the alarm, even when the controller has been tampered with.",[]],
+  de:["Eigene Fühler","VIDAs eigene Fühler","Unabhängige Fühler in Tiefkühlern und Kühlräumen messen die echte Temperatur. Meldet der Systemmanager −20 °C, der Fühler misst aber −5 °C, schlägt VIDA Alarm, auch wenn die Steuerung manipuliert wurde.",[]]},
+ {id:"plug",p:[7.4,2.25,3.4],v:[[7.2,1,3.4],[-2.5,1.5,3.5]],
+  en:["Plug-in cooler","Plug-in coolers","Drinks coolers often have their own built-in compressor and are not on the central system. Germany has about 540,000 of these next to about 36,500 central systems (VDMA, 2017). VIDA focuses on the central systems, where one login controls everything.",[6]],
+  de:["Steckerfertig","Steckerfertige Kühlgeräte","Getränkekühler haben oft einen eigenen Verdichter und hängen nicht an der zentralen Anlage. In Deutschland gibt es rund 540.000 davon neben etwa 36.500 zentralen Anlagen (VDMA, 2017). VIDA zielt auf die zentralen Anlagen, wo ein Login alles steuert.",[6]]},
+ {id:"lora",p:[12.5,3.1,3.5],v:[[9,1.8,0],[1,6,11]],
+  en:["Service company","Service company over private LoRaWAN","Temperatures and alarms reach the refrigeration service company over VIDA's own LoRaWAN link to a private gateway. No internet, no store network, and only small messages, so there is no channel big enough to take over the controller.",[]],
+  de:["Kältedienst","Kältedienst über privates LoRaWAN","Temperaturen und Alarme erreichen den Kältedienst über VIDAs eigene LoRaWAN-Verbindung zu einem privaten Gateway. Kein Internet, kein Marktnetz und nur kleine Nachrichten, also kein Kanal, über den man die Steuerung übernehmen könnte.",[]]}
+];
+let L="en";
+try{const s=localStorage.getItem("vida3d-lang");if(s==="de"||s==="en")L=s}catch(e){}
+let sel=null,atkMode=null,view="story",step=0;
+const STORY=[
+ {v:[[-3,0.8,0.2],[2.5,7.5,10.5]],labs:["fridge","freezer","coldroom"],flow:[],
+  en:["Every supermarket lives on cold","Fridges keep fresh food at 0 to +4 °C. Freezers keep frozen food at −18 °C or colder. If they fail for a few hours at night, the food has to be thrown away."],
+  de:["Jeder Supermarkt lebt von Kälte","Kühlregale halten Frischware bei 0 bis +4 °C, Tiefkühler halten Ware bei −18 °C oder kälter. Fallen sie nachts ein paar Stunden aus, muss die Ware weg."],c:[7]},
+ {v:[[1.5,1,-3],[1.5,8.5,11.5]],labs:["machine","pipes","outdoor"],flow:["cold"],
+  en:["One machine cools the whole store","The fridges usually have no motor of their own. One central cooling machine in the back room pumps cold through pipes to every fridge, freezer and cold room. A cooler outside releases the heat."],
+  de:["Eine Maschine kühlt den ganzen Markt","Die Kühlregale haben meist keinen eigenen Motor. Eine zentrale Kältemaschine im Hinterraum schickt die Kälte über Rohre zu jedem Regal, Tiefkühler und Kühlraum. Ein Kühler draußen gibt die Wärme ab."],c:[6,8]},
+ {v:[[1.5,1,-2.8],[1,7.5,10]],labs:["cabinet","fridge","freezer"],flow:["cmd"],
+  en:["One computer controls all of it","A controller in the electrical cabinet sets every temperature and every defrost (the orange line). Whoever is logged in there can change every fridge in the store at once."],
+  de:["Ein Computer steuert alles","Ein Regler im Schaltschrank setzt jede Temperatur und jedes Abtauen (die orange Linie). Wer dort angemeldet ist, kann jedes Kühlmöbel im Markt auf einmal ändern."],c:[4]},
+ {v:[[7.5,2,-5.5],[1.5,5,10]],labs:["internet","router","cabinet"],flow:["net"],
+  en:["The service company logs in over the internet. So can attackers.","So technicians can help from far away, the controller is often reachable from the internet through the store's router. In October 2026 attackers used exactly this door in hundreds of European supermarkets."],
+  de:["Der Kältedienst loggt sich übers Internet ein. Angreifer auch.","Damit Techniker aus der Ferne helfen können, ist die Steuerung oft über den Router des Markts aus dem Internet erreichbar. Im Oktober 2026 nutzten Angreifer genau diese Tür in Hunderten europäischen Supermärkten."],c:[1,4]},
+ {v:[[7.5,1.4,-1],[-1,8.5,12]],labs:["vida","service","router"],flow:["lora"],vida:true,
+  en:["VIDA closes the door. The alarms keep working.","VIDA is a small box next to the controller. It cuts the internet link, lets only safe commands through, and asks for a button press in the store for big changes. Alarms still reach the service company over VIDA's own private radio."],
+  de:["VIDA schließt die Tür. Die Alarme laufen weiter.","VIDA ist eine kleine Box neben der Steuerung. Sie trennt die Internetverbindung, lässt nur sichere Befehle durch und verlangt für große Änderungen einen Tastendruck im Markt. Alarme erreichen den Kältedienst weiter über VIDAs eigenen privaten Funk."],c:[5]},
+ {v:null,labs:["freezer","vida","internet"],flow:[],last:true,
+  en:["See the difference","Replay the October 2026 attack on this store: once as stores run today, once with VIDA."],
+  de:["Sieh den Unterschied","Spiel den Angriff vom Oktober 2026 in diesem Markt ab: einmal wie Märkte heute laufen, einmal mit VIDA."],c:[1]}
+];
+const LABS={fridge:{en:"Fridges",de:"Kühlregale"},freezer:{en:"Freezers",de:"Tiefkühler"},coldroom:{en:"Cold rooms",de:"Kühlräume"},machine:{en:"Cooling machine",de:"Kältemaschine"},pipes:{en:"Pipes with cold",de:"Kälteleitungen"},outdoor:{en:"Outdoor cooler",de:"Außenkühler"},cabinet:{en:"Controller in the cabinet",de:"Steuerung im Schaltschrank"},internet:{en:"Internet",de:"Internet"},router:{en:"Store router",de:"Router des Markts"},vida:{en:"VIDA",de:"VIDA"},service:{en:"Service company",de:"Kältedienst"}};
+const chips=$("chips"),pinsEl=$("pins"),card=$("card"),temps=$("temps"),toastEl=$("toast"),labsEl=$("labs");
+labsEl.innerHTML=Object.keys(LABS).map(k=>`<div class="lab dim${k==='vida'?' v':''}" data-k="${k}"></div>`).join('');
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function cites(a){return a&&a.length?' '+a.map(n=>`<sup>[${n}]</sup>`).join(''):''}
+function srcList(open){return `<details class="src"${open?' open':''}><summary>${T[L].src}</summary><ol>${SRC.map(s=>`<li><a href="${s[1]}" target="_blank" rel="noopener">${esc(s[0])}</a></li>`).join('')}</ol></details>`}
+function render(){
+ const t=T[L],de=L==='de';document.documentElement.lang=L;
+ $("sub").textContent=de?"Wie ein Supermarkt Ware kalt hält, und wie VIDA sie schützt.":"How a supermarket keeps food cold, and how VIDA protects it.";$("hint").textContent=t.hint;
+ $("en").setAttribute("aria-pressed",L==="en");$("de").setAttribute("aria-pressed",L==="de");
+ $("tStory").textContent=de?"Geschichte":"Story";$("tDet").textContent=de?"Alle Details":"All details";
+ $("tStory").setAttribute("aria-pressed",view==="story");$("tDet").setAttribute("aria-pressed",view==="details");
+ labsEl.querySelectorAll('.lab').forEach(e=>e.textContent=LABS[e.dataset.k][L]);
+ const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
+ const atkBtns=`<div class="acts"><button class="dk" id="bWo">${t.wo}</button><button class="go" id="bWi">${t.wi}</button></div>`;
+ if(view==="story"){
+  chips.innerHTML='';pinsEl.innerHTML='';
+  const s=STORY[step],dots=`<div class="dots">${STORY.map((_,i)=>`<button data-st="${i}" class="${i===step?'on':''}" aria-label="${i+1}"></button>`).join('')}</div>`;
+  let ti=s[L][0],x=esc(s[L][1]);
+  if(s.last&&atkMode){ti=atkMode==="wo"?t.woT:t.wiT;x=atkMode==="wo"?(de?"Der Befehl kommt aus dem Internet über den Router zur Steuerung. Die schaltet alle Tiefkühler auf Abtauen. Niemand ist im Markt, kein Alarm geht los. Nach sechs Stunden: etwa +50 °C.":"The command comes from the internet through the router to the controller. It switches every freezer to defrost. Nobody is in the store, no alarm goes off. Six hours later: about +50 °C."):(de?"Der Weg vom Internet zur Steuerung ist getrennt, der Angriff kommt nicht an. Die Tiefkühler bleiben bei −20 °C, und der Kältedienst bekommt per Funk eine Meldung.":"The path from the internet to the controller is cut, so the attack never arrives. The freezers stay at −20 °C, and the service company gets a message by radio.")}
+  card.innerHTML=`<p class="kick">${de?'Schritt':'Step'} ${step+1} ${de?'von':'of'} ${STORY.length}</p><h2>${esc(ti)}</h2><p class="big">${x}${cites(s.c)}</p>${s.last?atkBtns:''}${dots}<div class="acts">${step>0?`<button id="bPrev">${de?'Zurück':'Back'}</button>`:''}${s.last?`<button id="bAgain">${de?'Von vorn':'Start again'}</button>`:`<button class="go" id="bNext">${de?'Weiter':'Next'}</button>`}${(s.vida||s.last)&&EMB?`<button class="dk" id="bBox">${de?'VIDA Box ansehen →':'See the VIDA Box →'}</button>`:''}</div>${srcList(false)}`;
+  card.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>goStep(+b.dataset.st));
+  on("bPrev",()=>goStep(step-1));on("bNext",()=>goStep(step+1));on("bAgain",()=>goStep(0));on("bBox",()=>toParent({vidaTab:'box'}));
+  on("bWo",()=>{atkMode="wo";render();if(window.G)G.attack("wo")});on("bWi",()=>{atkMode="wi";render();if(window.G)G.attack("wi")});
+  return;
+ }
+ chips.innerHTML=H.map((h,i)=>`<button class="chip" data-id="${h.id}" aria-pressed="${sel===h.id}"><i>${i+1}</i>${esc(h[L][0])}</button>`).join('');
+ pinsEl.innerHTML=H.map((h,i)=>`<button class="pin${sel===h.id?' on':''}" data-id="${h.id}" aria-label="${esc(h[L][0])}">${i+1}</button>`).join('');
+ let k,ti,x,extra='';
+ if(sel==="atk"){k=t.atk;ti=atkMode==="wo"?t.woT:atkMode==="wi"?t.wiT:t.aT;x=(atkMode==="wo"?t.woX:atkMode==="wi"?t.wiX:t.aX)+cites([1,2]);
+  extra=`<div class="acts"><button class="dk" id="bWo">${t.wo}</button><button class="go" id="bWi">${t.wi}</button><button id="bHome">${t.ov}</button></div>`}
+ else if(sel){const i=H.findIndex(h=>h.id===sel),h=H[i][L];k=`${i+1} / ${H.length}`;ti=h[1];x=esc(h[2])+cites(h[3]);
+  extra=`<div class="acts"><button id="bPrev">${de?'Zurück':'Back'}</button><button id="bNext">${de?'Weiter':'Next'}</button><button class="go" id="bAtk">${t.atk}</button></div>`}
+ else{k=t.ov;ti=t.ovT;x=t.ovX+cites([6,8,1]);extra=`<div class="acts"><button class="go" id="bAtk">${t.atk}</button><button id="bFirst">${de?'Rundgang starten':'Start the tour'}</button></div>`}
+ card.innerHTML=`<p class="kick">${esc(k)}</p><h2>${esc(ti)}</h2><p>${x}</p>${extra}${srcList(false)}`;
+ on("bAtk",()=>startAtk(null));on("bWo",()=>startAtk("wo"));on("bWi",()=>startAtk("wi"));on("bHome",()=>pick(null));on("bFirst",()=>pick(H[0].id));
+ on("bPrev",()=>{const i=H.findIndex(h=>h.id===sel);pick(H[(i+H.length-1)%H.length].id)});
+ on("bNext",()=>{const i=H.findIndex(h=>h.id===sel);pick(H[(i+1)%H.length].id)});
+}
+function goStep(i){step=Math.max(0,Math.min(STORY.length-1,i));atkMode=null;render();if(window.G){G.reset();G.story(STORY[step])}}
+function setView(v){view=v;sel=null;atkMode=null;render();if(window.G){G.reset();if(v==="story")G.story(STORY[step]);else{G.story(null);G.fly(null)}}}
+$("tStory").onclick=()=>setView("story");$("tDet").onclick=()=>setView("details");
+chips.onclick=e=>{const b=e.target.closest("button");if(b)pick(b.dataset.id)};
+pinsEl.onclick=e=>{const b=e.target.closest("button");if(b)pick(b.dataset.id)};
+function setLang(l){L=l;try{localStorage.setItem("vida3d-lang",l)}catch(e){}render();if(window.G)G.lang()}
+$("en").onclick=()=>setLang("en");$("de").onclick=()=>setLang("de");
+window.addEventListener('message',e=>{const m=e.data||{};if(m.vidaLang&&m.vidaLang!==L)setLang(m.vidaLang)});
+function pick(id){sel=id;atkMode=null;if(window.G){G.reset();G.fly(id?H.find(h=>h.id===id).v:null)}render();
+ const c=chips.querySelector(`[data-id="${id}"]`);if(c)c.scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"})}
+function startAtk(m){sel="atk";atkMode=m;render();if(window.G){G.reset();if(m)G.attack(m);else G.fly([[3,1.2,-2],[3,7,10]])}}
+let toastT;function toast(msg,red){toastEl.textContent=msg;toastEl.classList.toggle("red",!!red);toastEl.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove("show"),3200)}
+render();
+
+function init(){
+ if(THREE.ColorManagement)THREE.ColorManagement.legacyMode=false;
+ const canvas=$("c"),stage=$("stage");
+ const R=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:!!SHOT});
+ R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=0.78;
+ R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+ const S=new THREE.Scene();
+ const pm=new THREE.PMREMGenerator(R);S.environment=pm.fromScene(new THREE.RoomEnvironment(),0.04).texture;
+ const cam=new THREE.PerspectiveCamera(38,1,0.05,200);
+ const ctl=new THREE.OrbitControls(cam,canvas);ctl.enableDamping=true;ctl.dampingFactor=0.08;ctl.minDistance=0.8;ctl.maxDistance=45;ctl.maxPolarAngle=Math.PI*0.48;
+ const sun=new THREE.DirectionalLight(0xfff4e6,2.2);sun.position.set(10,18,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+ Object.assign(sun.shadow.camera,{left:-18,right:18,top:14,bottom:-14,near:1,far:60});sun.shadow.bias=-0.0004;S.add(sun);
+ S.add(new THREE.HemisphereLight(0xffffff,0x9aa3ab,0.15));
+ const RED=0xe8251a,ORANGE=0xf08a1c;
+ const Mc={};const M=(c,r=0.6,m=0,o)=>{const k=c+'|'+r+'|'+m+(o?JSON.stringify(o):'');return Mc[k]||(Mc[k]=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:r,metalness:m,envMapIntensity:0.6},o||{})))};
+ const box=(w,h,d,m,x,y,z,p=S,sh=true)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=sh;o.receiveShadow=true;p.add(o);return o};
+ const cyl=(r,h,m,x,y,z,p=S,seg=20)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o};
+ function tex(w,h,draw){const c=document.createElement("canvas");c.width=w;c.height=h;draw(c.getContext("2d"),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
+ function sign(txt,w,h,bg,fg,x,y,z,ry=0,p=S,px=64){const t=tex(512,Math.round(512*h/w),(g,W,Hh)=>{g.fillStyle=bg;g.fillRect(0,0,W,Hh);g.fillStyle=fg;g.font=`700 ${px}px Inter,sans-serif`;g.textAlign="center";g.textBaseline="middle";g.fillText(txt,W/2,Hh/2)});const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,toneMapped:false}));m.position.set(x,y,z);m.rotation.y=ry;p.add(m);return m}
+ const mat={floor:M(0xcbc6bd,0.75),out:M(0x8e9688,0.95),wall:M(0xeceeee,0.85),cut:M(0x2a2f35,0.7),white:M(0xf4f5f5,0.45),steel:M(0xa7afb6,0.35,0.6),dark:M(0x23272c,0.55),panel:M(0xf7f8f8,0.5),glass:new THREE.MeshPhysicalMaterial({color:0xcfe8ff,roughness:0.05,transmission:0,transparent:true,opacity:0.22,envMapIntensity:1}),
+  pipe:M(0x1b1d20,0.7),bus:new THREE.MeshBasicMaterial({color:ORANGE}),red:M(RED,0.4,0,{emissive:new THREE.Color(RED),emissiveIntensity:0.2}),blue:M(0x2f6fd1,0.5),cab:M(0xd8dcdf,0.5,0.3)};
+ // ground + floor
+ const g=new THREE.Mesh(new THREE.PlaneGeometry(60,40),mat.out);g.rotation.x=-Math.PI/2;g.position.set(2,-0.02,0);g.receiveShadow=true;S.add(g);
+ box(16.4,0.04,10.4,mat.floor,0,0,0,S,false);
+ // walls: full at back and left, cut elsewhere (cutaway)
+ function wall(w,h,d,x,z){const o=box(w,h,d,mat.wall,x,h/2,z);box(w+0.002,0.03,d+0.002,mat.cut,x,h+0.015,z,S,false);return o}
+ wall(16.4,3.2,0.2,0,-5.1);wall(0.2,3.2,10.4,-8.1,0);
+ wall(0.2,0.5,10.4,8.1,0);wall(16.4,0.5,0.2,0,5.1);
+ wall(16.2,1.0,0.15,0,-2.05); // partition sales / back of house
+ wall(0.15,1.0,3.0,3.4,-3.55); // storage / machine room
+ // ---------- products ----------
+ const pal=[0xb8342a,0x2c5aa0,0xd9a521,0x3f8f4f,0xe9e4d8,0xd0702a,0x5e4a8c,0x1f7f80,0xa8466a,0xf1efe8,0x8c5a3c];
+ const prodGeo=new THREE.BoxGeometry(1,1,1);const prod=new THREE.InstancedMesh(prodGeo,M(0xffffff,0.6),6000);prod.castShadow=false;prod.receiveShadow=true;
+ const m4=new THREE.Matrix4(),col=new THREE.Color(),q=new THREE.Quaternion(),sv=new THREE.Vector3(),pv=new THREE.Vector3();let pn=0;let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ function item(x,y,z,w,h,d,c,frost){if(pn>=prod.count)return;pv.set(x,y+h/2,z);sv.set(w,h,d);m4.compose(pv,q,sv);prod.setMatrixAt(pn,m4);col.set(c);if(frost)col.lerp(new THREE.Color(0xffffff),0.4);prod.setColorAt(pn,col);pn++}
+ function fillRow(x0,x1,y,z,depth,h,frost){let x=x0;while(x<x1-0.1){const w=0.12+rnd()*0.1,c=pal[Math.floor(rnd()*pal.length)];for(let r=0;r<Math.floor(depth/0.18);r++)item(x+w/2,y,z-depth/2+0.09+r*0.18,w-0.015,h*(0.75+rnd()*0.3),0.16,c,frost);x+=w}}
+ // ---------- sales floor: chilled multidecks (back row) ----------
+ const frzMats=[];
+ for(let i=0;i<4;i++){const gx=-6.2+i*2.55,z=-1.5;const gp=new THREE.Group();gp.position.set(gx,0,z);S.add(gp);
+  box(2.5,0.35,0.95,mat.white,0,0.175,0,gp);box(2.5,2.15,0.1,mat.white,0,1.07,-0.43,gp);
+  box(0.06,2.15,0.95,mat.white,-1.22,1.07,0,gp);box(0.06,2.15,0.95,mat.white,1.22,1.07,0,gp);
+  box(2.5,0.22,1.0,mat.white,0,2.17,0.03,gp);box(2.4,0.04,0.02,new THREE.MeshBasicMaterial({color:0xfff6e0}),0,2.06,0.47,gp);
+  box(2.38,0.12,0.12,mat.dark,0,2.02,0.4,gp);// night blind roll
+  [0.45,0.85,1.25,1.62].forEach((y,si)=>{box(2.38,0.025,0.72-si*0.08,mat.steel,0,y,-0.02-si*0.04,gp);fillRow(gx-1.15,gx+1.15,y+0.015,z-0.02-si*0.04,0.6-si*0.08,0.2,false)});
+  // case controller display
+  sign("+3.1 °C",0.22,0.08,"#0d1a12","#6dff9a",0.9,2.17,0.535,0,gp,150);
+ }
+ 
+ // ---------- freezers: glass-door cabinets on left wall ----------
+ for(let i=0;i<2;i++){const gz=0.4+i*2.15,gp=new THREE.Group();gp.position.set(-7.55,0,gz);gp.rotation.y=Math.PI/2;S.add(gp);
+  box(2.1,2.2,0.9,mat.white,0,1.1,-0.05,gp);
+  const fm=M(0xdff1ff,0.1,0,{emissive:new THREE.Color(0x000000),transparent:true,opacity:0.35});frzMats.push(fm);box(1.95,1.75,0.02,fm,0,1.08,0.39,gp,false);
+  for(let d=0;d<4;d++){box(0.03,1.8,0.04,mat.steel,-0.97+d*0.49,1.08,0.42,gp)}
+  box(2.1,0.2,0.05,mat.dark,0,2.12,0.41,gp);sign("−21.4 °C",0.24,0.08,"#08121c","#7cc8ff",0.8,2.12,0.44,0,gp,150);
+  for(let s=0;s<4;s++){const y=0.35+s*0.42;for(let k=0;k<14;k++){item(-7.6+0.1+ (s%2?0.05:0), y, gz-0.95+k*0.135+0.06, 0.5,0.26,0.11,pal[(k+s*3+i)%9],true)}}
+ }
+ // ---------- island chest freezers ----------
+ const islands=[];
+ [-3.2,0].forEach((x,i)=>{const gp=new THREE.Group();gp.position.set(x,0,1.8);S.add(gp);
+  box(2.5,0.55,1.05,mat.white,0,0.275,0,gp);box(2.5,0.3,0.06,mat.white,0,0.7,0.5,gp);box(2.5,0.3,0.06,mat.white,0,0.7,-0.5,gp);box(0.06,0.3,1.05,mat.white,1.22,0.7,0,gp);box(0.06,0.3,1.05,mat.white,-1.22,0.7,0,gp);box(2.5,0.06,1.05,mat.blue,0,0.12,0,gp);
+  const fm=M(0xdff1ff,0.3,0,{emissive:new THREE.Color(0x000000)});frzMats.push(fm);box(2.36,0.02,0.9,fm,0,0.56,0,gp,false);
+  box(2.5,0.03,1.05,mat.glass,0,0.86,0,gp,false);box(0.04,0.06,1.05,mat.steel,0,0.86,0,gp);
+  for(let k=0;k<16;k++)for(let r=0;r<5;r++)item(x-1.12+k*0.148,0.57,1.8-0.38+r*0.19,0.13,0.08+rnd()*0.06,0.17,pal[(k*2+r+i)%9],true);
+  islands.push(gp);
+  sign(i?"−20.8 °C":"−21.2 °C",0.24,0.08,"#08121c","#7cc8ff",1.05,0.68,0.53,0,gp,150);
+ });
+ // ---------- dry goods gondolas ----------
+ [0.2,2.0].forEach(z=>{for(const side of [-1,1]){box(3.6,1.6,0.05,mat.steel,5.3,0.8,z,S);[0.15,0.55,0.95,1.35].forEach(y=>{box(3.6,0.02,0.4,mat.steel,5.3,y,z+side*0.22);fillRow(3.55,7.05,y+0.01,z+side*0.22,0.36,0.26,false)})}});
+ // ---------- plug-in drinks cooler ----------
+ {const gp=new THREE.Group();gp.position.set(7.55,0,3.4);gp.rotation.y=-Math.PI/2;S.add(gp);
+  box(0.8,2.0,0.75,M(0xc81e14,0.5),0,1.0,0,gp);box(0.68,1.6,0.02,M(0xe8f4ff,0.2),0,1.05,0.38,gp,false);
+  for(let s=0;s<5;s++)for(let k=0;k<5;k++)item(7.55-0.1,0.35+s*0.3,3.4-0.26+k*0.13,0.3,0.22,0.08,[0x2f6fd1,0x3aa45a,0xf2c230][k%3],false);
+  box(0.8,0.25,0.02,mat.dark,0,1.88,0.39,gp);}
+ // checkout
+ box(1.8,0.9,0.7,M(0x4b545c,0.6),3.6,0.45,4.2);box(1.8,0.9,0.7,M(0x4b545c,0.6),1.4,0.45,4.2);
+ // ---------- back of house: cold rooms ----------
+ function coldRoom(x0,x1,label,cold){const w=x1-x0,cx=(x0+x1)/2,z0=-5,z1=-2.15,d=z1-z0,cz=(z0+z1)/2,h=2.6;
+  box(0.12,h,d,mat.panel,x0+0.06,h/2,cz);box(0.12,h,d,mat.panel,x1-0.06,h/2,cz);box(w,h,0.12,mat.panel,cx,h/2,z0+0.16);
+  box(0.06,2.0,0.9,M(0x9aa3ab,0.4,0.4),x1-0.02,1.0,cz+0.4);// door
+  const ev=box(1.4,0.45,0.5,mat.white,cx,h-0.4,z0+0.5);for(let f=0;f<2;f++){const fan=cyl(0.17,0.04,mat.dark,cx-0.35+f*0.7,h-0.4,z0+0.76);fan.rotation.x=Math.PI/2}
+  for(let p=0;p<2;p++){box(1.1,0.14,0.9,M(0xb08850,0.8),x0+0.9+p*1.3,0.07,cz+0.2);for(let k=0;k<6;k++)box(0.5,0.35,0.4,M(cold?0xdbe7f2:0xc9a46a,0.8),x0+0.65+p*1.3+(k%2)*0.52,0.32+Math.floor(k/2)*0.36,cz+0.2+(k%2?0.1:-0.1))}
+  sign(label,1.6,0.3,"#0b0d0f","#ffffff",cx,2.35,z0+0.23,0,S,46)}
+ coldRoom(-8,-5.2,"Kühlraum +2 °C",false);coldRoom(-5.1,-2.3,"TK-Raum −20 °C",true);
+ // storage
+ for(let p=0;p<3;p++){box(1.1,0.14,0.9,M(0xb08850,0.8),-1.2+p*1.4,0.07,-3.8);box(1.0,0.9,0.8,M(0xc9a46a,0.85),-1.2+p*1.4,0.6,-3.8)}
+ // ---------- machine room: compressor rack ----------
+ const rack=new THREE.Group();rack.position.set(6.85,0,-2.95);S.add(rack);
+ [[-1.2,-0.4],[1.2,-0.4],[-1.2,0.4],[1.2,0.4]].forEach(([x,z])=>box(0.06,1.4,0.06,mat.steel,x,0.7,z,rack));
+ box(2.5,0.06,0.9,mat.steel,0,0.2,0,rack);box(2.5,0.06,0.9,mat.steel,0,1.4,0,rack);
+ for(let i=0;i<4;i++){const c=cyl(0.17,0.5,M(0x3c6e9e,0.45,0.3),-0.9+i*0.6,0.5,0.05,rack);cyl(0.11,0.2,M(0x3c6e9e,0.45,0.3),-0.9+i*0.6,0.85,0.05,rack)}
+ const rec=cyl(0.2,2.2,M(0xb7bec4,0.3,0.6),0,1.6,-0.15,rack);rec.rotation.z=Math.PI/2;
+ [[0.95,0x1b1d20],[1.1,0x6d7780]].forEach(([y,c])=>{const h=cyl(0.045,2.4,M(c,0.5,0.4),0,y,0.35,rack);h.rotation.z=Math.PI/2});
+ box(0.4,0.5,0.15,mat.cab,1.0,1.1,0.47,rack);sign("Pack ctrl",0.3,0.1,"#0d1a12","#6dff9a",1.0,1.2,0.551,0,rack,90);
+ sign("Verbund CO₂",0.8,0.18,"#0b0d0f","#ffffff",-0.6,1.25,0.47,0,rack,64);
+ // ---------- control cabinet ----------
+ const cab=new THREE.Group();cab.position.set(4.6,0,-4.78);S.add(cab);
+ box(1.0,2.0,0.04,mat.cab,0,1.1,-0.2,cab);box(0.04,2.0,0.42,mat.cab,-0.5,1.1,0,cab);box(0.04,2.0,0.42,mat.cab,0.5,1.1,0,cab);box(1.0,0.04,0.42,mat.cab,0,2.1,0,cab);box(1.0,0.1,0.42,mat.dark,0,0.05,0,cab);
+ const door=new THREE.Group();door.position.set(-0.5,0,0.21);cab.add(door);door.rotation.y=-1.95;box(1.0,2.0,0.03,mat.cab,0.5,1.1,0,door);
+ sign("Kälte-Schaltschrank",0.8,0.14,"#f2c230","#0b0d0f",0.5,1.9,0.02,0,door,52);
+ [1.85,1.0,0.35].forEach(y=>{box(0.9,0.035,0.02,M(0xdadfe3,0.3,0.8),0,y,-0.16,cab)});
+ for(let i=0;i<12;i++)box(0.045,0.16,0.09,i<4?M(0xf4f5f5,0.5):M(0x8a939b,0.5),-0.4+i*0.06,1.85,-0.12,cab);
+ for(let i=0;i<14;i++)box(0.04,0.09,0.07,i%5===0?mat.blue:M(0x8a939b,0.5),-0.4+i*0.058,0.35,-0.13,cab);
+ // system manager
+ const smBody=box(0.36,0.27,0.08,M(0x2a2f35,0.5),-0.18,1.42,-0.14,cab);
+ const smTex=tex(256,140,()=>{});const smScr=new THREE.Mesh(new THREE.PlaneGeometry(0.26,0.14),new THREE.MeshBasicMaterial({map:smTex,toneMapped:false}));smScr.position.set(-0.18,1.43,-0.098);cab.add(smScr);
+ function drawSM(st){const c=smTex.image,x=c.getContext("2d");x.fillStyle=st==='bad'?'#3a0b08':'#0c1720';x.fillRect(0,0,256,140);x.fillStyle='#8fa3b3';x.font='600 20px Inter,sans-serif';x.fillText('System manager',14,28);x.fillStyle=st==='bad'?'#ff5a4a':'#7cc8ff';x.font='700 34px Inter,sans-serif';x.fillText(st==='bad'?'DEFROST ALL':'Running',14,78);x.fillStyle='#c9d0d6';x.font='500 20px Inter,sans-serif';x.fillText(st==='bad'?'by: remote admin':'42 controllers OK',14,116);smTex.needsUpdate=true}
+ drawSM('ok');
+ // VIDA box (white box, black strip, green/red buttons)
+ const vida=new THREE.Group();vida.position.set(0.2,1.3,-0.12);cab.add(vida);
+ box(0.24,0.32,0.1,M(0xeef0f2,0.45),0,0,0,vida);box(0.07,0.27,0.012,M(0x08090a,0.2),0.065,0,0.055,vida,false);
+ const vb1=cyl(0.02,0.012,M(0x13a04a,0.4,0,{emissive:new THREE.Color(0x00c83c),emissiveIntensity:0.3}),0.065,-0.035,0.062,vida,20);vb1.rotation.x=Math.PI/2;
+ const vb2=cyl(0.02,0.012,M(0xc8160c,0.4,0,{emissive:new THREE.Color(0xff1a00),emissiveIntensity:0.2}),0.065,-0.09,0.062,vida,20);vb2.rotation.x=Math.PI/2;
+ const vbar=box(0.05,0.006,0.004,new THREE.MeshBasicMaterial({color:0xffffff}),0.065,0.11,0.062,vida,false);
+ sign("VIDA",0.1,0.035,"#eef0f2","#0b0d0f",-0.04,0.1,0.051,0,vida,200);
+ const vant=cyl(0.008,0.4,mat.dark,0.35,2.32,0,cab,8);const vtip=new THREE.Mesh(new THREE.SphereGeometry(0.02,10,8),mat.red);vtip.position.set(0.35,2.53,0);cab.add(vtip);
+ // firewall link SM <-> VIDA
+ const link=box(0.12,0.015,0.015,new THREE.MeshBasicMaterial({color:RED}),0.03,1.42,-0.12,cab,false);
+ // old modem (back door)
+ box(0.2,0.05,0.13,M(0x3b434a,0.6),-0.2,0.72,-0.12,cab);const mLed=new THREE.Mesh(new THREE.SphereGeometry(0.008,8,6),new THREE.MeshBasicMaterial({color:0xffb000}));mLed.position.set(-0.13,0.72,-0.053);cab.add(mLed);
+ const mRing=new THREE.Mesh(new THREE.TorusGeometry(0.15,0.01,8,40),new THREE.MeshBasicMaterial({color:RED}));mRing.position.set(-0.2,0.72,-0.04);cab.add(mRing);
+ // ---------- router + internet ----------
+ const router=new THREE.Group();router.position.set(6.4,1.9,-4.93);S.add(router);
+ box(0.32,0.2,0.06,mat.white,0,0,0,router);for(const dx of [-0.1,0.1])cyl(0.008,0.18,mat.dark,dx,0.18,0,router,6);
+ for(let i=0;i<4;i++){const l=new THREE.Mesh(new THREE.CircleGeometry(0.01,8),new THREE.MeshBasicMaterial({color:0x6dff9a}));l.position.set(-0.09+i*0.06,-0.03,0.031);router.add(l)}
+ sign("Router",0.22,0.06,"#ffffff","#0b0d0f",0,0.05,0.031,0,router,120);
+ // cable router -> system manager (the open path)
+ const cablePts=[new THREE.Vector3(6.25,1.85,-4.92),new THREE.Vector3(5.6,1.75,-4.95),new THREE.Vector3(4.9,1.6,-4.95),new THREE.Vector3(4.42,1.45,-4.92)];
+ const cable=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cablePts),30,0.012,6),M(0x2f6fd1,0.5));S.add(cable);
+ const cutX=sign("✕",0.16,0.16,"#e8251a","#ffffff",5.5,1.77,-4.9,0,S,300);
+ // internet globe outside
+ const net=new THREE.Group();net.position.set(11.5,3.2,-8.5);S.add(net);
+ const globe=new THREE.Mesh(new THREE.SphereGeometry(0.7,32,20),M(0x23272c,0.5));globe.castShadow=true;net.add(globe);
+ const gw=new THREE.Mesh(new THREE.SphereGeometry(0.72,12,8),new THREE.MeshBasicMaterial({color:0x6d7780,wireframe:true}));net.add(gw);
+ sign("Internet",1.1,0.26,"#0b0d0f","#ffffff",0,1.05,0,0,net,72);
+ const netLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(11.5,3.2,-8.5),new THREE.Vector3(6.4,2.4,-5.2),new THREE.Vector3(6.4,1.95,-4.95)]),new THREE.LineDashedMaterial({color:0x4b545c,dashSize:0.2,gapSize:0.12}));netLine.computeLineDistances();S.add(netLine);
+ // ---------- gas cooler outside (behind back wall) ----------
+ const gc=new THREE.Group();gc.position.set(5.5,0,-6.6);S.add(gc);
+ [[-1.4,-0.5],[1.4,-0.5],[-1.4,0.5],[1.4,0.5]].forEach(([x,z])=>box(0.08,2.9,0.08,mat.steel,x,1.45,z,gc));
+ box(3.1,0.7,1.2,M(0x9aa3ab,0.4,0.5),0,3.25,0,gc);
+ const fans=[];for(let f=0;f<3;f++){const ring=cyl(0.42,0.06,mat.dark,-1+f*1.0,3.62,0,gc,28);const bl=new THREE.Group();bl.position.set(-1+f*1.0,3.67,0);gc.add(bl);for(let b=0;b<3;b++){const blade=box(0.36,0.01,0.09,M(0x4b545c,0.5),0.18,0,0,bl,false);const holder=new THREE.Group();holder.rotation.y=b*2.094;bl.add(holder);holder.add(blade)}fans.push(bl)}
+ sign("Gaskühler",1.2,0.24,"#0b0d0f","#ffffff",0,2.75,0.61,0,gc,64);
+ // pipes from gas cooler to rack (through wall)
+ function tube(pts,r,m){const o=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,false,'catmullrom',0.05),Math.max(20,pts.length*12),r,8),m);o.castShadow=true;S.add(o);return o}
+ const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+ tube([V(5.2,2.9,-6.6),V(5.2,2.8,-5.6),V(6.2,2.8,-4.0),V(6.4,1.8,-3.25)],0.05,mat.pipe);
+ tube([V(5.8,2.9,-6.6),V(5.8,2.7,-5.6),V(6.8,2.7,-4.0),V(7.0,1.8,-3.25)],0.04,M(0x6d7780,0.5,0.4));
+ // refrigerant mains along ceiling to the cases + bus
+ const mainY=2.9,busY=2.78;
+ tube([V(7.3,1.5,-2.6),V(7.3,mainY,-2.45),V(3,mainY,-2.4),V(-7.6,mainY,-2.4),V(-7.7,mainY,-0.5),V(-7.7,mainY,4.2)],0.06,mat.pipe);
+ for(let i=0;i<4;i++){const x=-6.2+i*2.55;tube([V(x,mainY,-2.4),V(x,mainY,-1.95),V(x,2.3,-1.9)],0.04,mat.pipe)}
+ tube([V(-6.6,mainY,-2.4),V(-6.6,mainY,-3.5),V(-6.6,2.3,-4.4)],0.04,mat.pipe);tube([V(-3.7,mainY,-2.4),V(-3.7,mainY,-3.5),V(-3.7,2.3,-4.4)],0.04,mat.pipe);
+ // floor channel to islands
+ box(0.18,0.012,3.5,M(0x3a4047,0.8),-1.6,0.025,0.1,S,false);box(3.4,0.012,0.18,M(0x3a4047,0.8),-1.6,0.025,1.8,S,false);
+ // field bus (orange): cabinet -> pack ctrl, cases, cold rooms, freezers
+ const busPts=[V(4.6,2.1,-4.85),V(4.6,busY,-4.5),V(4.6,busY,-2.6),V(-7.5,busY,-2.6),V(-7.5,busY,4.2)];
+ tube(busPts,0.018,mat.bus);tube([V(4.6,busY,-4.0),V(6.0,busY,-3.9),V(7.85,1.3,-2.5)],0.015,mat.bus);
+ for(let i=0;i<4;i++){const x=-6.2+i*2.55+0.9;tube([V(x,busY,-2.6),V(x,2.2,-1.0)],0.012,mat.bus)}
+ // ---------- VIDA probes ----------
+ const probes=[],rings=[];
+ [[-3.2,0.75,1.8],[-3.7,1.2,-3.5],[-7.2,1.5,1.4]].forEach(p=>{const s=cyl(0.04,0.1,mat.red,p[0],p[1],p[2]);probes.push(s);const r=new THREE.Mesh(new THREE.RingGeometry(0.08,0.1,28),new THREE.MeshBasicMaterial({color:RED,transparent:true,side:THREE.DoubleSide}));r.position.set(...p);S.add(r);rings.push(r)});
+ // ---------- service company + gateway ----------
+ const svc=new THREE.Group();svc.position.set(12.5,0,3.5);S.add(svc);
+ box(2.2,1.6,1.6,M(0xffffff,0.6),0,0.8,0,svc);box(2.3,0.1,1.7,mat.dark,0,1.65,0,svc);
+ sign("Kältedienst",1.8,0.36,"#0b0d0f","#ffffff",0,1.2,0.81,0,svc,64);
+ cyl(0.02,1.4,mat.dark,0.6,2.35,0.4,svc,8);const gtip=new THREE.Mesh(new THREE.SphereGeometry(0.06,12,8),mat.red);gtip.position.set(0.6,3.08,0.4);svc.add(gtip);
+ const LA=V(4.95,2.53,-4.78),LB=V(13.1,3.08,3.9),ldir=LB.clone().sub(LA).normalize(),llen=LA.distanceTo(LB);
+ const waves=[0,1,2,3].map(()=>{const w=new THREE.Mesh(new THREE.TorusGeometry(0.16,0.015,6,28),new THREE.MeshBasicMaterial({color:RED,transparent:true}));w.lookAt(ldir);S.add(w);return w});
+ const ldash=new THREE.Line(new THREE.BufferGeometry().setFromPoints([LA,LB]),new THREE.LineDashedMaterial({color:RED,dashSize:0.18,gapSize:0.14}));ldash.computeLineDistances();S.add(ldash);
+ sign("LoRaWAN privat",1.2,0.24,"#e8251a","#ffffff",10.6,4.3,0.6,-0.6,S,56);
+ // attack packet + shield
+ const pk=new THREE.Mesh(new THREE.OctahedronGeometry(0.16),new THREE.MeshBasicMaterial({color:0x0b0d0f}));pk.visible=false;S.add(pk);
+ const shield=new THREE.Mesh(new THREE.SphereGeometry(0.4,24,16),new THREE.MeshBasicMaterial({color:RED,transparent:true,opacity:0}));shield.position.set(6.4,1.9,-4.85);S.add(shield);
+ prod.count=pn;prod.instanceMatrix.needsUpdate=true;if(prod.instanceColor)prod.instanceColor.needsUpdate=true;S.add(prod);
+
+ // ---------- temperature badges (attack) ----------
+ const TB=[[-3.2,1.1,1.8],[0,1.1,1.8],[-7.3,2.5,0.4],[-7.3,2.5,2.55],[-3.7,2.0,-3.6]];
+ temps.innerHTML=TB.map(()=>`<div class="temp hide"></div>`).join('');
+ // ---------- camera ----------
+ const HOME=[[2.4,0.3,-1.2],[1.5,14,18]];
+ let goalP=new THREE.Vector3(),goalL=new THREE.Vector3(),flying=false;
+ function zoomK(){const a=stage.clientWidth/Math.max(1,stage.clientHeight);return Math.min(2.2,Math.max(1,1.35/a))}
+ function fly(v,inst){v=v||HOME;goalL.set(...v[0]);const k=zoomK();goalP.set(v[0][0]+v[1][0]*k,v[0][1]+v[1][1]*k,v[0][2]+v[1][2]*k);if(inst){cam.position.copy(goalP);ctl.target.copy(goalL)}else flying=true}
+ ctl.addEventListener("start",()=>{flying=false});
+ function resize(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/Math.max(1,h);cam.updateProjectionMatrix()}
+ const ro=new ResizeObserver(resize);ro.observe(stage);resize();
+ // ---------- attack ----------
+ let atk=null;
+ function reset(){atk=null;pk.visible=false;shield.material.opacity=0;drawSM('ok');frzMats.forEach(m=>m.emissive.setHex(0));temps.querySelectorAll('.temp').forEach(e=>e.classList.add('hide'));setVida(true)}
+ function setVida(on){vida.visible=on;cutX.visible=on;link.visible=on;vant.visible=vtip.visible=on;waves.forEach(w=>w.visible=on);ldash.visible=on;mRing.visible=on;probes.forEach(p=>p.visible=on);rings.forEach(r=>r.visible=on);cable.material.color.setHex(on?0x8a939b:0x2f6fd1)}
+ const P0=V(11.5,3.2,-8.5),P1=V(6.4,1.95,-4.85),P2=V(4.45,1.45,-4.9);
+ function attack(m){reset();setVida(m==='wi');atk={m,t:0};pk.visible=true;fly([[5.4,1.5,-4.7],[-1.0,1.0,4.6]])}
+
+ // ---------- story: plain labels + flows ----------
+ const LP={fridge:[-3.6,2.85,-1.4],freezer:[-1.6,1.25,1.8],coldroom:[-5,2.95,-3.6],machine:[6.85,2.0,-2.95],pipes:[-1.5,3.15,-2.4],outdoor:[5.5,4.1,-6.6],cabinet:[4.6,2.45,-4.78],internet:[11.5,4.2,-8.5],router:[6.4,2.35,-4.93],vida:[4.8,1.62,-4.7],service:[12.5,2.1,3.5]};
+ function makeFlow(pts,color,n,r){const c=new THREE.CatmullRomCurve3(pts,false,'catmullrom',0.05);const im=new THREE.InstancedMesh(new THREE.SphereGeometry(r||0.07,10,8),new THREE.MeshBasicMaterial({color,toneMapped:false}),n);im.visible=false;S.add(im);return{c,im,n,len:c.getLength()}}
+ const FL={cold:makeFlow([V(7.3,1.5,-2.6),V(7.3,mainY,-2.45),V(3,mainY,-2.4),V(-7.6,mainY,-2.4),V(-7.7,mainY,-0.5),V(-7.7,mainY,4.2)],0x3fa9ff,40,0.09),
+  cmd:makeFlow(busPts,0xff9a1f,45,0.1),
+  net:makeFlow([V(11.5,3.2,-8.5),V(6.4,2.4,-5.2),V(6.4,1.95,-4.95),V(5.5,1.75,-4.95),V(4.45,1.45,-4.92)],0xff2d1f,14,0.08)};
+ let storyLabs=null,flowsOn=[];const mtx=new THREE.Matrix4();
+ function story(st){storyLabs=st?st.labs:null;flowsOn=st?st.flow:[];Object.values(FL).forEach(f=>f.im.visible=false);flowsOn.forEach(k=>{if(FL[k])FL[k].im.visible=true});
+  mat.pipe.emissive=new THREE.Color(st&&st.flow.includes('cold')?0x1a5fa8:0x000000);mat.pipe.needsUpdate=true;
+  mat.bus.visible=!st||STORY.indexOf(st)>=2;
+  if(st){setVida(!!(st.vida||st.last));fly(st.v)}else setVida(true)}
+ window.G={fly:v=>fly(v),reset,attack,story,lang:()=>{}};
+ const clock=new THREE.Clock(),rm=matchMedia("(prefers-reduced-motion: reduce)");
+ const v3=new THREE.Vector3();
+ function loop(){
+  const dt=Math.min(clock.getDelta(),0.25),t=clock.elapsedTime;
+  if(flying){const lk=rm.matches?1:1-Math.pow(0.02,dt);cam.position.lerp(goalP,lk);ctl.target.lerp(goalL,lk);if(cam.position.distanceTo(goalP)<0.01)flying=false}
+  ctl.update();
+  if(!rm.matches)fans.forEach((f,i)=>f.rotation.y+=dt*(6+i));
+  waves.forEach((w,i)=>{const f=((rm.matches?0:t*0.3)+i/4)%1;w.position.copy(LA).addScaledVector(ldir,f*llen);w.material.opacity=Math.sin(f*Math.PI);w.scale.setScalar(0.6+f*1.4)});
+  rings.forEach((r,i)=>{const f=(t*0.6+i*0.33)%1;r.scale.setScalar(1+f*1.6);r.material.opacity=1-f;r.quaternion.copy(cam.quaternion)});
+  mLed.visible=Math.floor(t*3)%2===0;vbar.material.color.setHex(atk&&atk.m==='wi'&&atk.t>2.2?0xff2d1f:0xffffff);
+  Object.values(FL).forEach(f=>{if(!f.im.visible)return;for(let i=0;i<f.n;i++){const u=((rm.matches?0:t*1.6/f.len*3)+i/f.n)%1;f.c.getPointAt(u,pv);mtx.makeTranslation(pv.x,pv.y,pv.z);f.im.setMatrixAt(i,mtx)}f.im.instanceMatrix.needsUpdate=true});
+  const tb=temps.children;
+  if(atk){atk.t+=dt;const a=atk.t;
+   if(a<2.2){pk.position.lerpVectors(P0,P1,a/2.2);pk.rotation.y+=dt*6}
+   else if(atk.m==='wi'){if(!atk.b){atk.b=1;pk.visible=false;toast(T[L].tWi,true)}shield.material.opacity=0.5*Math.max(0,1-(a-2.2)/2);shield.scale.setScalar(1+(a-2.2)*0.5);
+    for(let i=0;i<tb.length;i++){tb[i].classList.remove('hide','hot');tb[i].textContent=(i===4?'−20.0':'−21.'+(i+1))+' °C'}}
+   else{if(a<3.2){pk.position.lerpVectors(P1,P2,a-2.2)}else{pk.visible=false;if(!atk.s){atk.s=1;drawSM('bad');toast(T[L].tWo,true);fly([[-3,0.8,0.5],[3,6,9]])}
+     const k=Math.min(1,(a-3.2)/7);const temp=-21+71*k;
+     frzMats.forEach(m=>m.emissive.setRGB(0.55*k,0.08*k,0.02*k));
+     for(let i=0;i<tb.length;i++){tb[i].classList.remove('hide');tb[i].classList.toggle('hot',temp>-10);tb[i].textContent=(temp>=0?'+':'−')+Math.abs(temp-(i*1.3)).toFixed(1)+' °C'}}}}
+  R.render(S,cam);
+  if(!SHOT){const w=stage.clientWidth,h=stage.clientHeight;
+   labsEl.querySelectorAll('.lab').forEach(el=>{const k=el.dataset.k;const showL=storyLabs&&storyLabs.includes(k)&&!(k==='vida'&&!vida.visible);if(!showL){el.classList.add('dim');return}v3.set(...LP[k]).project(cam);if(v3.z>1||Math.abs(v3.x)>1.1||Math.abs(v3.y)>1.1){el.classList.add('dim');return}el.classList.remove('dim');el.style.left=((v3.x*0.5+0.5)*w)+'px';el.style.top=((-v3.y*0.5+0.5)*h)+'px'});
+   const near=v=>cam.position.distanceTo(v)<6;
+   H.forEach((hs,i)=>{const el=pinsEl.children[i];if(!el)return;v3.set(...hs.p);
+    const cabPin=['vida','modem','sm','router'].includes(hs.id);
+    if(sel==='atk'||(cabPin&&!near(v3)&&sel!==hs.id)){el.classList.add('hide');return}
+    v3.project(cam);if(v3.z>1||Math.abs(v3.x)>1.05||Math.abs(v3.y)>1.05){el.classList.add('hide');return}
+    el.classList.remove('hide');el.style.transform=`translate(${(v3.x*0.5+0.5)*w}px,${(-v3.y*0.5+0.5)*h}px)`});
+   if(atk)TB.forEach((p,i)=>{v3.set(...p).project(cam);tb[i].style.transform=`translate(${(v3.x*0.5+0.5)*w-30}px,${(-v3.y*0.5+0.5)*h}px)`})}
+  if(!SHOT)requestAnimationFrame(loop);
+ }
+ if(SHOT){const v=Q.get('view');if(Q.get('step')){const st=STORY[+Q.get('step')];story(st);if(st.v){const k=zoomK();cam.position.set(st.v[0][0]+st.v[1][0]*k,st.v[0][1]+st.v[1][1]*k,st.v[0][2]+st.v[1][2]*k);ctl.target.set(...st.v[0]);ctl.update();document.fonts.ready.then(()=>{loop();loop();document.title='ready'});return}}fly(v&&H.find(h=>h.id===v)?H.find(h=>h.id===v).v:HOME,true);if(Q.get('noVida'))setVida(false);ctl.update();document.fonts.ready.then(()=>{loop();loop();document.title='ready'})}
+ else{fly(HOME,true);if(view==='story'){story(STORY[step]);const st=STORY[step];goalL.set(...st.v[0]);const k=zoomK();cam.position.set(st.v[0][0]+st.v[1][0]*k,st.v[0][1]+st.v[1][1]*k,st.v[0][2]+st.v[1][2]*k);ctl.target.copy(goalL);flying=false}loop()}
+}
+try{if(!window.THREE||!THREE.OrbitControls)throw 0;init()}catch(e){console.error(e);$("err").style.display="grid";$("err").textContent=T[L].fail}
+}
+</script>
+</body>
+</html>

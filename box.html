@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en" class="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VIDA Box</title>
+<meta name="claude:search" content="A concept product page for the VIDA Box, a wall-mounted safety box for supermarket refrigeration. Turn a realistic 3D model, open it to see the parts inside, and try a live demo where remote commands are approved or denied with the green and red buttons on the box. Photos of the working prototype sit next to the concept, with target specs, in English or German.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dde2e6,#131619);--panel:light-dark(#ffffff,#1f2428);--ink:light-dark(#0b0d0f,#f2f4f6);--mute:light-dark(#4b545c,#a9b2ba);--line:light-dark(#c3cad0,#343b42);--red:#e8251a;--green:#14a44d;--amber:#f2a516;--chip:light-dark(#eef1f3,#2a3036)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+html.en [lang=de],html.de [lang=en]{display:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#0b0d0f;color:#fff;position:relative;z-index:2}
+header h1{font:700 22px/1.05 "Inter Tight",sans-serif;margin:0;flex:none}
+header h1 b{color:var(--red)}
+header p{margin:0;font-size:13px;color:#b9c1c8;flex:1}
+.seg{display:flex;border:1px solid #4b545c;border-radius:22px;overflow:hidden;flex:none}
+.seg button{background:none;border:0;min-width:44px;min-height:36px;font-weight:600;font-size:14px;padding:0 10px}
+header .seg button{color:#fff}
+.seg button[aria-pressed=true]{background:var(--red);color:#fff}
+#app{height:calc(100svh - 56px);min-height:560px;display:flex;flex-direction:column}
+#stage{position:relative;flex:1 1 56%;overflow:hidden;background:radial-gradient(ellipse at 45% 35%,light-dark(#f4f6f7,#2a3036),var(--bg) 78%)}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.pin{position:absolute;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:2px solid #fff;background:var(--red);color:#fff;font:700 13px/26px Inter,sans-serif;text-align:center;padding:0;box-shadow:0 2px 8px #0006;transition:opacity .2s}
+.pin::after{content:"";position:absolute;inset:-8px}
+.pin.on{background:#0b0d0f;box-shadow:0 0 0 4px var(--red),0 2px 8px #0006}
+.pin.off{opacity:0;pointer-events:none}
+#hint{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--mute);pointer-events:none}
+#fin{position:absolute;right:10px;bottom:10px;background:var(--panel);border-color:var(--line)}
+#fin button{font-size:13px}
+#toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);color:#fff;font-weight:600;padding:8px 14px;border-radius:8px;font-size:14px;max-width:92%;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none;background:#0b0d0f}
+#toast.show{opacity:1}
+#err{position:absolute;inset:0;display:none;place-items:center;padding:24px;text-align:center;color:var(--mute)}
+#panel{flex:0 0 auto;background:var(--panel);border-top:1px solid var(--line);display:flex;flex-direction:column;max-height:46%}
+.tabs{display:flex;gap:6px;padding:10px 12px 4px}
+.tabs button{flex:1;border:0;border-radius:10px;min-height:40px;background:var(--chip);font-weight:600;font-size:14px}
+.tabs button[aria-pressed=true]{background:#0b0d0f;color:#fff}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:8px 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:6px;border:0;background:var(--chip);border-radius:22px;padding:0 14px 0 6px;min-height:40px;font-size:14px;font-weight:500}
+.chip i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--red);color:#fff;font-weight:700;font-size:13px;line-height:26px;text-align:center}
+.chip[aria-pressed=true]{background:#0b0d0f;color:#fff}
+#card{padding:2px 16px 14px;overflow-y:auto}
+#card h2{font:700 clamp(22px,5vw,30px)/1.08 "Inter Tight",sans-serif;margin:4px 0 6px}
+#card p{margin:0 0 10px;max-width:62ch}
+.kick{font-size:13px;font-weight:600;color:var(--red);margin:6px 0 0}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.acts button{min-height:44px;border-radius:10px;padding:0 16px;font-weight:600;border:1px solid var(--line);background:var(--chip)}
+.acts .ok{background:var(--green);border-color:var(--green);color:#fff}
+.acts .no{background:var(--red);border-color:var(--red);color:#fff}
+.acts button:disabled{opacity:.4;cursor:default}
+#log{list-style:none;margin:6px 0 0;padding:0;font-size:14px;color:var(--mute)}
+#log li{padding:4px 0;border-top:1px solid var(--line)}
+#log b{color:var(--ink)}
+@media(min-width:900px){
+ #app{flex-direction:row}
+ #panel{flex:0 0 400px;max-height:none;border-top:0;border-left:1px solid var(--line)}
+ .chips{flex-wrap:wrap;overflow:visible}
+ #card{padding:4px 20px 20px}
+}
+main{background:#0b0d0f;color:#f2f4f6}
+.wrap{max-width:1240px;margin:0 auto;padding:56px 16px}
+main h2{font:700 clamp(30px,5vw,48px)/1.05 "Inter Tight",sans-serif;margin:0 0 12px}
+main h3{font:700 22px/1.15 "Inter Tight",sans-serif;margin:0 0 6px}
+.lead{font-size:18px;color:#c9d0d6;max-width:62ch;margin:0 0 32px}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+figure{margin:0;background:#1a1e22;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+figure img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:#2a3036}
+figure.concept img{object-fit:contain;background:radial-gradient(ellipse at 50% 40%,#f4f6f7,#cfd6dc)}
+figcaption{padding:12px 14px;font-size:14px;color:#c9d0d6}
+figcaption b{display:block;color:#fff;font-size:15px}
+.tag{display:inline-block;background:var(--red);color:#fff;font-size:12px;font-weight:600;border-radius:6px;padding:1px 8px;margin-bottom:4px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px;margin:40px 0 0}
+.steps div{border-top:3px solid #fff;padding-top:12px}
+.steps div:last-child{border-color:var(--red)}
+.steps p{margin:0;color:#c9d0d6;font-size:15px}
+.spec{background:#fff;color:#0b0d0f}
+.spec h2{color:#0b0d0f}
+.spec .lead{color:#4b545c}
+dl{display:grid;grid-template-columns:minmax(0,1fr);margin:0;border-top:2px solid #0b0d0f}
+dl div{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid #d5dbe0}
+dt{font-weight:600}
+dd{margin:0;color:#2e353b}
+.note{font-size:13px;color:#4b545c;margin:14px 0 0}
+footer{background:#0b0d0f;color:#a9b2ba;font-size:14px}
+footer .wrap{padding:28px 16px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+footer a{color:#fff}
+@media(max-width:600px){header p,#hint{display:none}}
+@media(max-width:560px){dl div{grid-template-columns:minmax(0,1fr);gap:2px}}
+@media(prefers-reduced-motion:reduce){#toast,.pin{transition:none}}
+body.embed header{display:none}body.embed #app{height:100svh}
+body.shot header,body.shot #panel,body.shot main,body.shot footer,body.shot #hint,body.shot #fin,body.shot #pins,body.shot #toast{display:none!important}
+body.shot,body.shot #stage{background:transparent!important}
+body.shot #app{height:100vh}
+</style>
+</head>
+<body>
+<header>
+ <h1><b>VIDA</b> Box</h1>
+ <p><span lang="en">Concept of the finished product, built from our working prototype.</span><span lang="de">Konzept des fertigen Produkts, entwickelt aus unserem funktionierenden Prototyp.</span></p>
+ <div class="seg" role="group" aria-label="Language"><button id="en" aria-pressed="true">EN</button><button id="de" aria-pressed="false">DE</button></div>
+</header>
+<div id="app">
+ <div id="stage">
+  <canvas id="c" aria-label="3D model of the VIDA Box"></canvas>
+  <div id="pins"></div>
+  <div id="toast"></div>
+  <div id="hint"><span lang="en">Drag to turn · pinch to zoom</span><span lang="de">Ziehen zum Drehen · Zwei Finger zum Zoomen</span></div>
+  <div id="err"><p><span lang="en">This device can't show the 3D model. The photos and specs below still work.</span><span lang="de">Dieses Gerät kann das 3D-Modell nicht anzeigen. Fotos und Daten unten funktionieren trotzdem.</span></p></div>
+ </div>
+ <aside id="panel">
+  <div class="tabs" role="group" aria-label="View">
+   <button data-m="product" aria-pressed="true"><span lang="en">Product</span><span lang="de">Produkt</span></button>
+   <button data-m="inside" aria-pressed="false"><span lang="en">Inside</span><span lang="de">Innen</span></button>
+   <button data-m="demo" aria-pressed="false"><span lang="en">Live demo</span><span lang="de">Live-Demo</span></button>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div id="card"></div>
+ </aside>
+</div>
+
+<main>
+ <section class="wrap">
+  <h2><span lang="en">From prototype to product</span><span lang="de">Vom Prototyp zum Produkt</span></h2>
+  <p class="lead"><span lang="en">Our prototype already works. The VIDA Box is the finished version of it.</span><span lang="de">Unser Prototyp funktioniert bereits. Die VIDA Box ist die fertige Version davon.</span></p>
+  <div class="duo">
+   <figure><img src="proto-outside.jpg" alt="Prototype: grey wall box with a green and a red lamp" loading="lazy"><figcaption><span class="tag"><span lang="en">Prototype</span><span lang="de">Prototyp</span></span><b><span lang="en">Today</span><span lang="de">Heute</span></b><span lang="en">Standard IP enclosure with a green and a red signal lamp on the side.</span><span lang="de">Standard-IP-Gehäuse mit grüner und roter Meldeleuchte an der Seite.</span></figcaption></figure>
+   <figure><img src="proto-wall.jpg" alt="Prototype opened on the wall, showing DIN rail parts and cable glands" loading="lazy"><figcaption><span class="tag"><span lang="en">Prototype</span><span lang="de">Prototyp</span></span><b><span lang="en">Inside, installed</span><span lang="de">Innen, montiert</span></b><span lang="en">Breaker, 5 V supply, controller, relays and climate sensor, three cable glands at the bottom.</span><span lang="de">Sicherungsautomat, 5-V-Netzteil, Steuerung, Relais und Klimasensor, drei Kabelverschraubungen unten.</span></figcaption></figure>
+   <figure class="concept"><img id="cimg" src="render-hero.png" alt="Concept render of the VIDA Box with display, green and red buttons and antenna" loading="lazy"><figcaption><span class="tag"><span lang="en">Concept</span><span lang="de">Konzept</span></span><b><span lang="en">The finished VIDA Box</span><span lang="de">Die fertige VIDA Box</span></b><span lang="en">Buttons and status display move to the front, radio antenna on top, sensor vents on the side.</span><span lang="de">Tasten und Statusanzeige wandern nach vorn, Funkantenne oben, Sensorschlitze an der Seite.</span></figcaption></figure>
+  </div>
+ </section>
+</main>
+
+<script src="three.min.js"></script>
+<script src="OrbitControls.js"></script>
+<script src="RoomEnvironment.js"></script>
+<script>
+{
+const Q=new URLSearchParams(location.search);
+const SHOT=Q.get('shot');
+if(SHOT)document.body.classList.add('shot');
+const EMB=window.parent!==window;if(EMB)document.body.classList.add('embed');
+const toParent=m=>{try{window.parent.postMessage(m,'*')}catch(e){}};
+let lang='en',mode='product',finish=Q.get('finish')||'white',sel=0;
+const L=o=>o[lang]||o.en;
+
+const FEAT=[
+ {a:'approve',t:{en:'On-site approval',de:'Freigabe vor Ort'},p:{en:'Critical changes such as setpoints, defrost or switching off alarms only run after someone in the store presses the green button. A stolen login from far away cannot press it.',de:'Kritische Änderungen wie Sollwerte, Abtauung oder das Abschalten von Alarmen laufen erst, wenn jemand im Markt die grüne Taste drückt. Ein gestohlener Login aus der Ferne kann das nicht.'}},
+ {a:'deny',t:{en:'Deny, on the spot',de:'Ablehnen, direkt vor Ort'},p:{en:'The red button rejects a request. The service company gets a message over the radio link that the store said no.',de:'Die rote Taste lehnt eine Anfrage ab. Der Kältedienst bekommt über Funk die Meldung, dass der Markt abgelehnt hat.'}},
+ {a:'screen',t:{en:'Status light and display',de:'Statuslicht und Anzeige'},p:{en:'The light bar shows the state from across the room: white for normal, amber when something waits for approval, red when VIDA blocked a command. The display says what exactly is going on, in plain words.',de:'Der Lichtbalken zeigt den Zustand quer durch den Raum: weiß für normal, gelb wenn etwas auf Freigabe wartet, rot wenn VIDA einen Befehl blockiert hat. Die Anzeige sagt in klaren Worten, was los ist.'}},
+ {a:'ant',t:{en:'Own radio network',de:'Eigenes Funknetz'},p:{en:'No internet and no store network. Temperatures and alarms go to the service company over a private LoRaWAN link with its own gateway, not over a public network.',de:'Kein Internet und kein Marktnetz. Temperaturen und Alarme gehen über eine private LoRaWAN-Verbindung mit eigenem Gateway an den Kältedienst, nicht über ein öffentliches Netz.'}},
+ {a:'vent',t:{en:'Own sensors',de:'Eigene Sensoren'},p:{en:'Independent probes check the real temperature. If the controller says −20 °C and the freezer measures −5 °C, VIDA raises the alarm.',de:'Unabhängige Fühler prüfen die echte Temperatur. Sagt die Steuerung −20 °C und das Kühlmöbel misst −5 °C, schlägt VIDA Alarm.'}},
+ {a:'gland',t:{en:'One wired path',de:'Ein einziger Kabelweg'},p:{en:'Power, the link to the refrigeration controller and the probes come in through three sealed glands. At installation the back-door check finds and removes forgotten modems and hidden remote access, so this is the only way in.',de:'Strom, die Leitung zur Kühlsteuerung und die Fühler kommen durch drei dichte Verschraubungen. Bei der Installation findet der Hintertür-Check vergessene Modems und versteckte Fernzugänge, damit das der einzige Weg bleibt.'}}
+];
+const PARTS=[
+ {a:'core',t:{en:'VIDA core: firewall and offline AI',de:'VIDA Core: Firewall und Offline-KI'},p:{en:'The brain. Every remote command is checked against refrigeration rules: "freezer to +15 °C" or "switch off all alarms" are blocked even with a valid login. The local AI learns each unit\'s normal behaviour and warns before goods spoil, fully offline.',de:'Das Gehirn. Jeder Fernbefehl wird gegen Kälteregeln geprüft: „Tiefkühler auf +15 °C“ oder „alle Alarme aus“ werden auch mit gültigem Login blockiert. Die lokale KI lernt das Normalverhalten jeder Anlage und warnt, bevor Ware verdirbt, komplett offline.'}},
+ {a:'radio',t:{en:'LoRaWAN radio',de:'LoRaWAN-Funkmodul'},p:{en:'Sends small, signed messages to the service company\'s private gateway. Small messages on purpose: there is no channel big enough to take over the controller remotely.',de:'Schickt kleine, signierte Nachrichten an das private Gateway des Kältedienstes. Bewusst klein: Es gibt keinen Kanal, über den man die Steuerung fernübernehmen könnte.'}},
+ {a:'relay',t:{en:'Approval relays',de:'Freigabe-Relais'},p:{en:'Hardware relays that only switch after the green button is pressed. The approval is physical, not just a software flag.',de:'Hardware-Relais, die erst nach dem Druck auf die grüne Taste schalten. Die Freigabe ist physisch, nicht nur ein Software-Schalter.'}},
+ {a:'sens',t:{en:'Climate sensor',de:'Klimasensor'},p:{en:'Sits behind the vents on the right side and measures the room. Extra probes for the cold rooms and freezers connect at the terminals.',de:'Sitzt hinter den Schlitzen an der rechten Seite und misst den Raum. Weitere Fühler für Kühlräume und Tiefkühler werden an den Klemmen angeschlossen.'}},
+];
+const SCEN=[
+ {id:'defrost',t:{en:'Service company: defrost freezer 3 now',de:'Kältedienst: Tiefkühler 3 jetzt abtauen'},kind:'pending',
+  scr:{en:['REQUEST','Defrost freezer 3','From: service company','Press green to approve'],de:['ANFRAGE','Tiefkühler 3 abtauen','Von: Kältedienst','Grün = freigeben']},
+  ok:{en:['APPROVED','Defrost freezer 3','Approved in the store','Sent to controller'],de:['FREIGEGEBEN','Tiefkühler 3 abtauen','Im Markt freigegeben','An Steuerung gesendet']},
+  no:{en:['DENIED','Defrost freezer 3','Rejected in the store','Service company told'],de:['ABGELEHNT','Tiefkühler 3 abtauen','Im Markt abgelehnt','Kältedienst informiert']}},
+ {id:'attack',t:{en:'Attacker with a valid login: freezer to +15 °C',de:'Angreifer mit gültigem Login: Tiefkühler auf +15 °C'},kind:'blocked',
+  scr:{en:['BLOCKED','Setpoint +15 °C','Rule: freezer max −15 °C','Alarm sent by radio'],de:['BLOCKIERT','Sollwert +15 °C','Regel: TK max. −15 °C','Alarm per Funk gesendet']}},
+ {id:'sensor',t:{en:'Controller says −20 °C, probe measures −5 °C',de:'Steuerung sagt −20 °C, Fühler misst −5 °C'},kind:'alarm',
+  scr:{en:['ALARM','Freezer 2 too warm','Controller: −20 °C','VIDA probe: −5 °C'],de:['ALARM','Tiefkühler 2 zu warm','Steuerung: −20 °C','VIDA-Fühler: −5 °C']}},
+ {id:'ai',t:{en:'AI: compressor ran all night',de:'KI: Verdichter lief die ganze Nacht'},kind:'warn',
+  scr:{en:['EARLY WARNING','Cold room 1','Compressor ran 9 h','Check before goods spoil'],de:['FRÜHWARNUNG','Kühlraum 1','Verdichter lief 9 h','Prüfen, bevor Ware verdirbt']}}
+];
+const IDLE={en:['ALL NORMAL','4 units watched','Freezers −19.8 °C','No internet link'],de:['ALLES NORMAL','4 Anlagen überwacht','Tiefkühler −19,8 °C','Keine Internetverbindung']};
+const SPECS=[
+ [{en:'Enclosure',de:'Gehäuse'},{en:'About 300 × 220 × 100 mm, IP65 polycarbonate, wall or cabinet mount',de:'Ca. 300 × 220 × 100 mm, IP65-Polycarbonat, Wand- oder Schrankmontage'}],
+ [{en:'Radio',de:'Funk'},{en:'Private LoRaWAN (EU868) to the service company\'s own gateway. No Wi-Fi, no LAN, no SIM',de:'Privates LoRaWAN (EU868) zum eigenen Gateway des Kältedienstes. Kein WLAN, kein LAN, keine SIM'}],
+ [{en:'Controller link',de:'Steuerungsanbindung'},{en:'One wired connection to the refrigeration controller, every command passes the firewall',de:'Eine Kabelverbindung zur Kühlsteuerung, jeder Befehl läuft durch die Firewall'}],
+ [{en:'On-site approval',de:'Freigabe vor Ort'},{en:'Illuminated green and red buttons, status light bar, display',de:'Beleuchtete grüne und rote Taste, Statuslichtbalken, Anzeige'}],
+ [{en:'Sensors',de:'Sensoren'},{en:'Built-in climate sensor plus inputs for temperature probes and a door contact',de:'Eingebauter Klimasensor plus Eingänge für Temperaturfühler und Türkontakt'}],
+ [{en:'AI',de:'KI'},{en:'Anomaly detection runs on the box, fully offline',de:'Anomalie-Erkennung läuft auf der Box, komplett offline'}],
+ [{en:'Power',de:'Strom'},{en:'230 V AC, own breaker, 5 V DIN rail supply',de:'230 V AC, eigener Sicherungsautomat, 5-V-Hutschienennetzteil'}],
+ [{en:'Brands',de:'Hersteller'},{en:'Works next to controllers of any brand',de:'Arbeitet neben Steuerungen jeder Marke'}]
+];
+
+const $=s=>document.querySelector(s);
+const chipsEl=$('#chips'),card=$('#card'),pinsEl=$('#pins'),toastEl=$('#toast');
+let demo={sc:null,state:'idle',log:[]};
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function list(){return mode==='inside'?PARTS:FEAT}
+
+function renderPanel(){
+ if(mode==='demo'){
+  chipsEl.innerHTML='';
+  const sc=demo.sc;
+  const waiting=demo.state==='pending';
+  card.innerHTML=`<p class="kick">${lang==='de'?'Simulation: wähle, was gerade passiert':'Simulation: pick what happens right now'}</p>
+  <div class="acts" style="flex-direction:column;align-items:stretch">${SCEN.map((s,i)=>`<button data-s="${i}" style="text-align:left">${esc(L(s.t))}</button>`).join('')}</div>
+  <h2>${esc(sc&&demo.state!=='idle'?L(sc.t):(lang==='de'?'Wartet auf einen Befehl':'Waiting for a command'))}</h2>
+  <p>${waiting?(lang==='de'?'Tippe auf die grüne oder rote Taste an der Box, oder hier:':'Tap the green or red button on the box, or here:'):(lang==='de'?'Wie die Box reagiert, siehst du am Lichtbalken und auf der Anzeige.':'Watch the light bar and the display to see how the box reacts.')}</p>
+  <div class="acts"><button class="ok" id="bOk" ${waiting?'':'disabled'}>${lang==='de'?'Freigeben':'Approve'}</button><button class="no" id="bNo" ${waiting?'':'disabled'}>${lang==='de'?'Ablehnen':'Deny'}</button><button id="bReset">${lang==='de'?'Zurücksetzen':'Reset'}</button></div>
+  <ul id="log">${demo.log.slice(-4).reverse().map(x=>`<li><b>${esc(x[0])}</b> ${esc(x[1])}</li>`).join('')}</ul>`;
+  card.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>runScen(+b.dataset.s));
+  $('#bOk').onclick=()=>answer(true);$('#bNo').onclick=()=>answer(false);$('#bReset').onclick=()=>{setDemo('idle');demo.sc=null;renderPanel()};
+  return;
+ }
+ const arr=list();
+ chipsEl.innerHTML=arr.map((f,i)=>`<button class="chip" data-i="${i}" aria-pressed="${i===sel}"><i>${i+1}</i>${esc(L(f.t))}</button>`).join('');
+ chipsEl.querySelectorAll('.chip').forEach(b=>b.onclick=()=>pick(+b.dataset.i));
+ const f=arr[sel];
+ card.innerHTML=`<p class="kick">${mode==='inside'?(lang==='de'?'Innen':'Inside'):(lang==='de'?'Funktion':'Feature')} ${sel+1} / ${arr.length}</p><h2>${esc(L(f.t))}</h2><p>${esc(L(f.p))}</p>
+ <div class="acts"><button id="prev">${lang==='de'?'Zurück':'Back'}</button><button id="next">${lang==='de'?'Weiter':'Next'}</button></div>`;
+ $('#prev').onclick=()=>pick((sel+arr.length-1)%arr.length);
+ $('#next').onclick=()=>pick((sel+1)%arr.length);
+ renderPins();
+}
+function renderPins(){
+ const arr=mode==='demo'?[]:list();
+ pinsEl.innerHTML=arr.map((f,i)=>`<button class="pin${i===sel?' on':''}" data-i="${i}" aria-label="${esc(L(f.t))}">${i+1}</button>`).join('');
+ pinsEl.querySelectorAll('.pin').forEach(b=>b.onclick=()=>pick(+b.dataset.i));
+}
+function pick(i){sel=i;renderPanel()}
+function setMode(m){
+ mode=m;sel=0;
+ document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+ if(window.G)G.mode(m);
+ renderPanel();renderPins();
+}
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+function setLang(l){
+ lang=l;document.documentElement.lang=l;document.documentElement.className=l;
+ $('#en').setAttribute('aria-pressed',l==='en');$('#de').setAttribute('aria-pressed',l==='de');
+ renderPanel();if(window.G)G.screen();
+}
+$('#en').onclick=()=>setLang('en');$('#de').onclick=()=>setLang('de');
+window.addEventListener('message',e=>{const m=e.data||{};if(m.vidaLang&&m.vidaLang!==lang)setLang(m.vidaLang)});
+const stLink=$('#toStore');if(stLink&&EMB)stLink.onclick=e=>{e.preventDefault();toParent({vidaTab:'store'})};
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{finish=b.dataset.f;document.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b));if(window.G)G.finish(finish)});
+
+let toastT;
+function toast(msg,col){toastEl.textContent=msg;toastEl.style.background=col||'#0b0d0f';toastEl.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('show'),2600)}
+function stamp(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function setDemo(st,lines){demo.state=st;if(window.G)G.state(st,lines)}
+function runScen(i){
+ const s=SCEN[i];demo.sc=s;
+ if(s.kind==='pending'){setDemo('pending',s.scr);demo.log.push([stamp(),L(s.t)+(lang==='de'?' · wartet auf Freigabe':' · waiting for approval')])}
+ else if(s.kind==='blocked'){setDemo('blocked',s.scr);demo.log.push([stamp(),L(s.t)+(lang==='de'?' · blockiert':' · blocked')]);toast(lang==='de'?'VIDA hat den Befehl blockiert':'VIDA blocked the command','#e8251a')}
+ else if(s.kind==='alarm'){setDemo('alarm',s.scr);demo.log.push([stamp(),L(s.t)+(lang==='de'?' · Alarm per Funk':' · alarm by radio')]);toast(lang==='de'?'Alarm per LoRaWAN an den Kältedienst':'Alarm sent to the service company by LoRaWAN','#e8251a')}
+ else{setDemo('warn',s.scr);demo.log.push([stamp(),L(s.t)+(lang==='de'?' · Frühwarnung':' · early warning')])}
+ renderPanel();
+}
+function answer(ok){
+ if(demo.state!=='pending')return;
+ const s=demo.sc;setDemo(ok?'approved':'denied',ok?s.ok:s.no);
+ demo.log.push([stamp(),L(s.t)+(ok?(lang==='de'?' · freigegeben':' · approved'):(lang==='de'?' · abgelehnt':' · denied'))]);
+ toast(ok?(lang==='de'?'Vor Ort freigegeben':'Approved on site'):(lang==='de'?'Vor Ort abgelehnt':'Denied on site'),ok?'#14a44d':'#e8251a');
+ renderPanel();
+}
+
+/* ---------- 3D ---------- */
+function init3D(){
+ if(THREE.ColorManagement)THREE.ColorManagement.legacyMode=false;
+ const canvas=$('#c'),stage=$('#stage');
+ const R=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:!!SHOT});
+ R.setPixelRatio(Math.min(devicePixelRatio,SHOT?1:2));
+ R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=0.9;
+ R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+ const S=new THREE.Scene();
+ const pm=new THREE.PMREMGenerator(R);S.environment=pm.fromScene(new THREE.RoomEnvironment(),0.04).texture;
+ const cam=new THREE.PerspectiveCamera(30,1,1,600);
+ const ctl=new THREE.OrbitControls(cam,canvas);
+ ctl.enableDamping=true;ctl.enablePan=false;ctl.minDistance=35;ctl.maxDistance=140;ctl.minAzimuthAngle=-1.3;ctl.maxAzimuthAngle=1.3;ctl.maxPolarAngle=2.2;
+
+ const key=new THREE.DirectionalLight(0xffffff,1.6);key.position.set(30,40,50);key.castShadow=true;
+ key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-40,right:40,top:40,bottom:-50,near:1,far:200});key.shadow.radius=6;key.shadow.bias=-0.0005;S.add(key);
+ S.add(new THREE.HemisphereLight(0xffffff,0x8a939b,0.35));
+ const wall=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.ShadowMaterial({opacity:0.16}));wall.receiveShadow=true;wall.position.z=-0.3;S.add(wall);
+
+ const M=(c,r=0.45,m=0,o={})=>new THREE.MeshPhysicalMaterial(Object.assign({color:c,roughness:r,metalness:m},o));
+ const mat={
+  body:M(0xdfe3e6,0.55,0,{clearcoat:0.2,clearcoatRoughness:0.5,envMapIntensity:0.7}),cover:M(0xeef0f2,0.45,0,{clearcoat:0.4,clearcoatRoughness:0.35,envMapIntensity:0.7}),
+  glass:M(0x050607,0.25,0,{clearcoat:1,clearcoatRoughness:0.08,envMapIntensity:0.25}),black:M(0x16181b,0.6),grey:M(0x9aa3ab,0.5),
+  rail:M(0xcfd4d8,0.3,0.9),din:M(0xd3d7da,0.6,0,{envMapIntensity:0.5}),blue:M(0x2c6fd1,0.5),orange:M(0xf08a1c,0.45),pcb:M(0x1d6b3a,0.5),gold:M(0xd4a640,0.3,1),
+  greenT:M(0x2e9e57,0.5),screwcap:M(0xd5d9dc,0.4),
+  gCap:M(0x0e8a3a,0.45,0,{envMapIntensity:0.15,emissive:new THREE.Color(0x00c83c),emissiveIntensity:0.15}),
+  rCap:M(0xc8160c,0.45,0,{envMapIntensity:0.15,emissive:new THREE.Color(0xff1a00),emissiveIntensity:0.15}),
+  bar:new THREE.MeshBasicMaterial({color:0xffffff}),
+  cblack:M(0x15171a,0.55),cgrey:M(0x6e767d,0.55),cwhite:M(0xeef0f2,0.5)
+ };
+ function rr(w,h,r){const s=new THREE.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s}
+ function rbox(w,h,d,r,b,m,hole){const sh=rr(w-2*b,h-2*b,Math.max(r-b,0.05));if(hole){const p=new THREE.Path();const hs=rr(hole[0],hole[1],hole[2]);p.curves=hs.curves;sh.holes.push(p)}
+  const g=new THREE.ExtrudeGeometry(sh,{depth:Math.max(d-2*b,0.01),bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:4,curveSegments:12});g.translate(0,0,b);const me=new THREE.Mesh(g,m);me.castShadow=me.receiveShadow=true;return me}
+ function box(w,h,d,m,x,y,z,p){const me=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);me.position.set(x,y,z);me.castShadow=me.receiveShadow=true;(p||S).add(me);return me}
+ function cyl(r1,r2,h,m,seg=32){const me=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),m);me.castShadow=me.receiveShadow=true;return me}
+ function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');draw(x,w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;t.userData={c,x};return t}
+
+ const W=22,H=30,BD=7.6,CD=2.4;
+ const root=new THREE.Group();S.add(root);
+ // body tray
+ const body=new THREE.Group();root.add(body);
+ body.add(rbox(W,H,BD,2,0.35,mat.body,[W-1.4,H-1.4,1.3]));
+ const back=rbox(W-1,H-1,0.6,1.3,0.1,mat.body);body.add(back);
+ // wall lugs
+ [[0,H/2+1.2],[0,-H/2-1.2]].forEach(([x,y])=>{const l=rbox(5,3,0.8,1.2,0.15,mat.body);l.position.set(x,y,0);body.add(l);const h=cyl(0.45,0.45,0.9,mat.black,16);h.rotation.x=Math.PI/2;h.position.set(x,y+(y>0?0.4:-0.4),0.45);body.add(h)});
+ // side vents (left wall)
+ for(let i=0;i<7;i++){box(0.2,0.35,4.2,mat.black,W/2+0.02,-3-i*1.05,3.9,body)}
+ // antenna
+ const antG=new THREE.Group();antG.position.set(7,H/2,4.2);body.add(antG);
+ const ab=cyl(1,1.1,1.2,mat.black);ab.position.y=0.6;antG.add(ab);
+ const ab2=cyl(0.62,0.62,1.2,mat.rail);ab2.position.y=1.7;antG.add(ab2);
+ const rod=cyl(0.5,0.62,10,mat.black);rod.position.y=7.2;antG.add(rod);
+ const tip=new THREE.Mesh(new THREE.SphereGeometry(0.5,20,12),mat.black);tip.position.y=12.2;antG.add(tip);
+ // glands + cables
+ const glandX=[-6,0,6],cabMat=[mat.cblack,mat.cgrey,mat.cwhite],cabR=[0.55,0.45,0.32];
+ glandX.forEach((x,i)=>{const g=new THREE.Group();g.position.set(x,-H/2,4.2);body.add(g);
+  const nut=cyl(1.3,1.3,0.9,mat.screwcap,6);nut.position.y=-0.45;g.add(nut);
+  const dome=cyl(0.95,1.15,1.2,mat.screwcap,24);dome.position.y=-1.4;g.add(dome);
+  const pts=[new THREE.Vector3(x,-H/2-1.5,4.2),new THREE.Vector3(x,-H/2-6,4.0),new THREE.Vector3(x+(i-1)*2,-H/2-16,2.2),new THREE.Vector3(x+(i-1)*3.5,-H/2-40,1.0)];
+  const tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),60,cabR[i],14),cabMat[i]);tube.castShadow=true;body.add(tube)});
+
+ // internals
+ const inTop=new THREE.Group(),inBot=new THREE.Group();body.add(inTop,inBot);
+ [5.5,-6.5].forEach((y,k)=>{box(19.5,3.5,0.5,mat.rail,0,y,0.95,k?inBot:inTop)});
+ // top row
+ const mcb=box(1.8,8.5,5,mat.din,-8.6,5.5,3.7,inTop);box(0.5,1.3,0.8,mat.black,-8.6,5.8,6.4,inTop);
+ const psu=box(2.3,9,5.2,mat.din,-6.3,5.5,3.8,inTop);box(2.3,9,1.2,mat.blue,-6.3,5.5,1.8,inTop);
+ const core=box(9,9,5.4,M(0x3a4047,0.55),-0.4,5.5,3.9,inTop);
+ box(9,1.2,0.9,mat.greenT,-0.4,9.3,6.3,inTop);box(9,1.2,0.9,mat.greenT,-0.4,1.7,6.3,inTop);
+ const coreLabel=new THREE.Mesh(new THREE.PlaneGeometry(6,3.4),new THREE.MeshStandardMaterial({map:canvasTex(512,290,(x,w,h)=>{x.fillStyle='#2a2f35';x.fillRect(0,0,w,h);x.fillStyle='#ffffff';x.font='700 96px "Inter Tight",Inter,sans-serif';x.fillText('VIDA',28,120);x.fillStyle='#e8251a';x.font='600 54px Inter,sans-serif';x.fillText('core',30,200);x.fillStyle='#b9c1c8';x.font='500 30px Inter,sans-serif';x.fillText('firewall · offline AI',30,258)}),roughness:0.6}));
+ coreLabel.position.set(-0.4,5.5,6.62);inTop.add(coreLabel);
+ const coreLed=new THREE.Mesh(new THREE.CircleGeometry(0.25,16),new THREE.MeshBasicMaterial({color:0x22e06b}));coreLed.position.set(3.3,7.6,6.62);inTop.add(coreLed);
+ const relays=[];[5,5.9].forEach(x=>{relays.push(box(0.8,8,4.8,mat.din,x,5.5,3.5,inTop));box(0.8,1,0.6,mat.blue,x,2,6.1,inTop)});
+ // bottom row
+ const radio=box(6,4.5,0.3,mat.pcb,-1,-6.8,1.5,inBot);
+ box(1.8,1.8,0.6,mat.rail,-2.5,-6.8,1.95,inBot);box(1.2,1.2,0.4,mat.black,0.4,-6.2,1.85,inBot);
+ const sma=cyl(0.3,0.3,1,mat.gold,16);sma.position.set(1.8,-5,1.6);inBot.add(sma);
+ const coax=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(1.8,-4.5,1.6),new THREE.Vector3(4,-1,1.4),new THREE.Vector3(8.6,3,1.3),new THREE.Vector3(8.4,12,1.5),new THREE.Vector3(7,14,3)]),40,0.18,8),mat.cblack);inBot.add(coax);
+ const sens=box(3,5,2.6,mat.black,7.6,-7,2.4,inBot);
+ for(let i=0;i<5;i++)box(2.2,0.25,0.05,mat.grey,7.6,-5.4-i*0.75,3.73,inBot);
+ const terms=[];for(let i=0;i<4;i++){terms.push(box(1,4,3,mat.grey,-8.6+i*1.1,-7.2,2.2,inBot));box(0.8,1.4,0.6,mat.orange,-8.6+i*1.1,-6.3,3.9,inBot)}
+ // short wires
+ [[-6,-13],[0,-13],[6,-13]].forEach(([x,y],i)=>{const w=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(x,-H/2+0.8,3),new THREE.Vector3(x*0.6-3,y,2.6),new THREE.Vector3(-8.6+i*1.1,-9.4,2.4)]),20,0.2,8),cabMat[i]);inBot.add(w)});
+
+ // cover
+ const cover=new THREE.Group();cover.position.z=BD;root.add(cover);
+ cover.add(rbox(W,H,CD,2,0.5,mat.cover));
+ [[-1,1],[1,1],[-1,-1],[1,-1]].forEach(([sx,sy])=>{const c=cyl(0.7,0.7,0.12,mat.screwcap,24);c.rotation.x=Math.PI/2;c.position.set(sx*(W/2-1.5),sy*(H/2-1.5),CD+0.04);cover.add(c)});
+ const strip=rbox(6.6,24.5,0.3,1.4,0.12,mat.glass);strip.position.set(6.2,0,CD-0.05);cover.add(strip);
+ const FZ=CD+0.27;
+ const bar=new THREE.Mesh(new THREE.BoxGeometry(4.4,0.42,0.06),mat.bar);bar.position.set(6.2,10.6,FZ);cover.add(bar);
+ const barGlow=new THREE.PointLight(0xffffff,0,12);barGlow.position.set(6.2,10.6,FZ+1.2);cover.add(barGlow);
+ const scrTex=canvasTex(400,460,()=>{});
+ const scr=new THREE.Mesh(new THREE.PlaneGeometry(4.7,5.4),new THREE.MeshBasicMaterial({map:scrTex,toneMapped:false}));scr.position.set(6.2,5.2,FZ+0.01);cover.add(scr);
+ function iconTex(ok){return canvasTex(128,128,(x)=>{x.strokeStyle='#ffffff';x.lineWidth=12;x.lineCap='round';x.lineJoin='round';x.beginPath();if(ok){x.moveTo(36,66);x.lineTo(56,86);x.lineTo(94,44)}else{x.moveTo(42,42);x.lineTo(86,86);x.moveTo(86,42);x.lineTo(42,86)}x.stroke()})}
+ function mkBtn(y,capMat,ok){const g=new THREE.Group();g.position.set(6.2,y,FZ);cover.add(g);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(2.05,0.16,12,48),mat.rail);g.add(ring);
+  const cap=cyl(1.85,1.85,0.7,capMat,48);cap.rotation.x=Math.PI/2;cap.position.z=0.2;g.add(cap);
+  const ic=new THREE.Mesh(new THREE.PlaneGeometry(2.2,2.2),new THREE.MeshBasicMaterial({map:iconTex(ok),transparent:true,toneMapped:false}));ic.position.z=0.56;g.add(ic);
+  const lt=new THREE.PointLight(ok?0x22ff77:0xff3322,0,6,2);lt.position.z=1.5;g.add(lt);
+  g.userData={cap,lt,mat:capMat,press:0};cap.userData.btn=ok?'ok':'no';ic.userData.btn=ok?'ok':'no';return g}
+ const bOk=mkBtn(-2.6,mat.gCap,true),bNo=mkBtn(-8.4,mat.rCap,false);
+ const logoTex=canvasTex(640,240,()=>{});
+ const logo=new THREE.Mesh(new THREE.PlaneGeometry(10,3.75),new THREE.MeshStandardMaterial({map:logoTex,transparent:true,roughness:0.5}));logo.position.set(-4,9.6,CD+0.01);cover.add(logo);
+ function drawLogo(){const {c,x}=logoTex.userData;x.clearRect(0,0,c.width,c.height);const dark=finish==='graphite';x.fillStyle=dark?'#f2f4f6':'#0b0d0f';x.font='700 150px "Inter Tight",Inter,sans-serif';x.fillText('VIDA',8,140);x.fillStyle='#e8251a';x.beginPath();x.arc(388,128,14,0,7);x.fill();x.fillStyle=dark?'#a9b2ba':'#5b646c';x.font='500 34px Inter,sans-serif';x.fillText('cold-chain guard',12,205);logoTex.needsUpdate=true}
+ // small embossed lines at bottom-left (service label)
+ const lab=new THREE.Mesh(new THREE.PlaneGeometry(6,1.6),new THREE.MeshStandardMaterial({map:canvasTex(384,100,(x,w,h)=>{x.fillStyle='#c8ced3';x.fillRect(0,0,w,h);x.fillStyle='#3b4349';x.font='600 26px Inter,sans-serif';x.fillText('LoRaWAN · IP65 · 230 V',16,42);x.font='500 22px Inter,sans-serif';x.fillText('VIDA Box · concept',16,80)}),roughness:0.7}));
+ lab.position.set(-5.5,-12,CD+0.01);cover.add(lab);
+
+ // anchors
+ const A={};function anc(n,p,x,y,z){const o=new THREE.Object3D();o.position.set(x,y,z);p.add(o);A[n]=o}
+ anc('approve',bOk,0,0,0.6);anc('deny',bNo,0,0,0.6);anc('screen',cover,6.2,8.5,FZ);anc('ant',antG,0,12.3,0);anc('vent',body,W/2+0.3,-6,3.9);anc('gland',body,0,-H/2-1.8,4.2);
+ anc('core',inTop,-0.4,5.5,6.7);anc('radio',inBot,-1,-6.8,2.3);anc('relay',inTop,5.45,8,6);anc('sens',inBot,7.6,-7,3.8);anc('psu',inTop,-7.4,8.5,6.5);anc('term',inBot,-7,-8.5,3.8);
+
+ // state
+ let st='idle',stT=0,lines=IDLE;
+ const COL={idle:'#ffffff',pending:'#f2a516',approved:'#14d15a',denied:'#ff2d1f',blocked:'#ff2d1f',alarm:'#ff2d1f',warn:'#f2a516'};
+ function drawScreen(){const {c,x}=scrTex.userData,w=c.width,h=c.height;const ln=L(lines);
+  x.fillStyle='#07090b';x.fillRect(0,0,w,h);
+  x.fillStyle='#6f7a83';x.font='600 26px Inter,sans-serif';x.fillText('VIDA',24,46);x.textAlign='right';x.fillText(lang==='de'?'offline · Funk ok':'offline · radio ok',w-22,46);x.textAlign='left';
+  x.fillStyle='#20262b';x.fillRect(24,66,w-48,3);
+  x.fillStyle=COL[st];x.font='700 44px "Inter Tight",Inter,sans-serif';x.fillText(ln[0],24,132);
+  x.fillStyle='#ffffff';x.font='600 34px Inter,sans-serif';wrapText(x,ln[1],24,196,w-48,40);
+  x.fillStyle='#b9c1c8';x.font='500 28px Inter,sans-serif';x.fillText(ln[2],24,300);x.fillText(ln[3],24,344);
+  if(st==='pending'){x.fillStyle='#14d15a';x.beginPath();x.arc(40,410,12,0,7);x.fill();x.fillStyle='#fff';x.font='600 26px Inter,sans-serif';x.fillText(lang==='de'?'Freigeben':'Approve',62,419);x.fillStyle='#ff2d1f';x.beginPath();x.arc(232,410,12,0,7);x.fill();x.fillStyle='#fff';x.fillText(lang==='de'?'Ablehnen':'Deny',254,419)}
+  scrTex.needsUpdate=true}
+ function wrapText(x,t,X,Y,mw,lh){const ws=t.split(' ');let l='';for(const w of ws){const tl=l?l+' '+w:w;if(x.measureText(tl).width>mw&&l){x.fillText(l,X,Y);l=w;Y+=lh}else l=tl}x.fillText(l,X,Y)}
+
+ function applyFinish(f){const g=f==='graphite';mat.body.color.set(g?0x2c3035:0xe4e7ea);mat.cover.color.set(g?0x3a3f45:0xf6f7f8);mat.screwcap.color.set(g?0x4a5057:0xd5d9dc);drawLogo()}
+
+ // camera presets
+ const PRE={product:{p:[32,9,84],t:[0,-4,4]},inside:{p:[-30,15,84],t:[12,-2,8]},demo:{p:[22,4,72],t:[3,-3,6]},hero:{p:[36,10,98],t:[0,-2,4]},front:{p:[0,0,92],t:[0,-4,4]},side:{p:[-60,10,62],t:[0,-4,4]},detail:{p:[9,1,42],t:[6.2,-2,8]}};
+ let tw=null;
+ function aspectK(){const a=stage.clientWidth/Math.max(1,stage.clientHeight);return a<0.95?Math.min(1.9,0.95/a):1}
+ function goCam(name,inst){const pr=PRE[name],k=aspectK();const t=new THREE.Vector3(...pr.t),p=new THREE.Vector3(...pr.p).sub(t).multiplyScalar(k).add(t);
+  if(inst){cam.position.copy(p);ctl.target.copy(t);ctl.update();return}
+  tw={p0:cam.position.clone(),t0:ctl.target.clone(),p,t,s:performance.now()}}
+ let explodeT=0,explode=0;
+ window.G={
+  mode(m){explodeT=m==='inside'?1:0;goCam(m)},
+  state(s,l){st=s;stT=performance.now();lines=l||IDLE;drawScreen();if(s==='approved')press(bOk);if(s==='denied')press(bNo)},
+  screen(){drawScreen()},finish:applyFinish
+ };
+ function press(b){b.userData.press=1}
+
+ // picking
+ const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();let down=null;
+ canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+ canvas.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const r=canvas.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,cam);
+  const hit=ray.intersectObjects([bOk,bNo],true).find(h=>h.object.userData.btn);if(!hit)return;
+  const ok=hit.object.userData.btn==='ok';press(ok?bOk:bNo);
+  if(mode!=='demo'){setMode('demo');return}
+  if(demo.state==='pending')answer(ok);else toast(lang==='de'?'Gerade wartet nichts auf Freigabe':'Nothing is waiting for approval right now')});
+
+ function resize(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+ new ResizeObserver(()=>{resize()}).observe(stage);resize();
+
+ const pv=new THREE.Vector3();
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ function frame(now){
+  if(tw){const k=Math.min(1,(now-tw.s)/900),e=k<.5?2*k*k:1-(-2*k+2)**2/2;cam.position.lerpVectors(tw.p0,tw.p,e);ctl.target.lerpVectors(tw.t0,tw.t,e);if(k>=1)tw=null}
+  explode+=(explodeT-explode)*(reduce?1:0.08);
+  cover.position.z=BD+explode*9;cover.position.x=explode*25;
+  inTop.position.z=explode*7;inBot.position.z=explode*3.5;
+  // lights
+  const t=(now-stT)/1000;let c=new THREE.Color(COL[st]),inten=0.9;
+  if(st==='pending')inten=0.55+0.45*Math.sin(t*5);
+  if(st==='blocked'||st==='alarm')inten=t<2.4?(Math.sin(t*14)>0?1:0.15):1;
+  if(st==='idle')inten=0.75+0.2*Math.sin(now/900);
+  if(reduce)inten=1;
+  mat.bar.color.copy(c).multiplyScalar(Math.max(inten,0.15));barGlow.color.copy(c);barGlow.intensity=inten*0.8;
+  const pg=st==='pending'?0.2+0.2*Math.sin(t*5):0;
+  mat.gCap.emissiveIntensity=st==='approved'?0.55:(st==='pending'?0.15+pg:0.06);
+  mat.rCap.emissiveIntensity=(st==='denied'||st==='blocked'||st==='alarm')?0.55:(st==='pending'?0.15+pg:0.06);
+  bOk.userData.lt.intensity=mat.gCap.emissiveIntensity>0.5?1.5:0;bNo.userData.lt.intensity=mat.rCap.emissiveIntensity>0.5?1.5:0;
+  [bOk,bNo].forEach(b=>{b.userData.cap.position.z=0.2-0.25*b.userData.press;b.userData.press*=0.88});
+  ctl.update();R.render(S,cam);
+  // pins
+  if(!SHOT){const arr=mode==='demo'?[]:list(),els=pinsEl.children,w=stage.clientWidth,h=stage.clientHeight;
+   for(let i=0;i<els.length;i++){const a=A[arr[i]&&arr[i].a];if(!a)continue;a.getWorldPosition(pv);pv.project(cam);const el=els[i];el.style.transform=`translate(${(pv.x+1)/2*w}px,${(1-pv.y)/2*h}px)`;el.classList.toggle('off',pv.z>1||(mode==='inside'&&explode<0.6))}}
+  if(!SHOT)requestAnimationFrame(frame);
+ }
+ applyFinish(finish);drawScreen();
+ if(SHOT){
+  const sc=Q.get('state');
+  if(Q.get('explode')){explodeT=explode=1}
+  if(sc){const s=SCEN.find(x=>x.id===sc.split(':')[0]);const v=sc.split(':')[1];st=v||({pending:'pending',blocked:'blocked',alarm:'alarm',warn:'warn'}[s.kind]);lines=v==='approved'?s.ok:v==='denied'?s.no:s.scr;stT=-1e6}
+  if(Q.get('lang')){lang=Q.get('lang')}
+  wall.material.opacity=0.2;
+  goCam(Q.get('cam')||'hero',true);
+  document.fonts.ready.then(()=>{drawLogo();drawScreen();[bOk,bNo].forEach(b=>b.userData.press=0);frame(performance.now());frame(performance.now());document.title='ready'});
+ }else{
+  goCam('product',true);
+  document.fonts.ready.then(()=>{drawLogo();drawScreen();coreLabel.material.needsUpdate=true});
+  requestAnimationFrame(frame);
+ }
+}
+setLang('en');
+try{if(!window.THREE)throw 0;init3D()}catch(e){console.error(e);$('#err').style.display='grid'}
+}
+</script>
+</body>
+</html>
